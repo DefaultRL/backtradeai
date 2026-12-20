@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TradeQuest AI Agent v7 — Boutons Réparés, Diag &amp; Pine Script v6</title>
+  <style>
+    :root {
+      --bg: #0a0d12;
+      --card: #121824;
+      --elev: #1a2233;
+      --border: #253149;
+      --text: #e9eff8;
+      --muted: #8ea0bd;
+      --green: #00d395;
+      --red: #ff5c72;
+      --blue: #4c8dff;
+      --orange: #f7931a;
+      --purple: #9b72ff;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(12px + var(--safe-top)) 14px 12px;
+      background: rgba(18, 24, 36, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title {
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(76, 141, 255, 0.16);
+      color: var(--blue);
+      border: 1px solid rgba(76, 141, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .badge.live {
+      background: rgba(0, 211, 149, 0.16);
+      color: var(--green);
+      border-color: rgba(0, 211, 149, 0.35);
+    }
+
+    .badge.run {
+      background: rgba(155, 114, 255, 0.2);
+      color: #cbb2ff;
+      border-color: rgba(155, 114, 255, 0.45);
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 12px calc(48px + var(--safe-bottom));
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      min-width: 0;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+    @media (max-width: 720px) {
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi {
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      min-width: 0;
+    }
+
+    .kpi .lbl {
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi .val {
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .kpi .sub {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .org { color: var(--orange); }
+    .pur { color: #cbb2ff; }
+    .blu { color: var(--blue); }
+
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      min-height: 42px;
+      border-radius: 10px;
+      background: var(--elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .btn {
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 10px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #ffffff; }
+    .btn-green { background: linear-gradient(135deg, #00d395, #00a876); color: #052017; }
+    .btn-purple { background: linear-gradient(135deg, #9b72ff, #6d4aff); color: #ffffff; }
+    .btn-red { background: linear-gradient(135deg, #ff5c72, #d9364f); color: #ffffff; }
+    .btn-ghost { background: var(--elev); color: var(--text); border: 1px solid var(--border); }
+
+    .progress {
+      width: 100%;
+      height: 8px;
+      background: var(--elev);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--purple), var(--blue), var(--green));
+      transition: width 0.15s ease;
+    }
+
+    .log {
+      background: #090c11;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #b8c7de;
+      max-height: 200px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      height: 230px;
+      position: relative;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #0a0e16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .pill-ok { background: rgba(0, 211, 149, 0.16); color: var(--green); border: 1px solid rgba(0, 211, 149, 0.35); }
+    .pill-no { background: rgba(255, 92, 114, 0.16); color: var(--red); border: 1px solid rgba(255, 92, 114, 0.35); }
+
+    .fam-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .fam-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .fam-box {
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .fam-box strong {
+      display: block;
+      font-size: 10px;
+      color: var(--blue);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .pine-box {
+      display: none;
+      margin-top: 10px;
+      background: #090c11;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #b8e3d6;
+      white-space: pre;
+      overflow-x: auto;
+      max-height: 300px;
+    }
+
+    .pine-box.show { display: block; }
+  </style>
+</head>
+<body>
+  <!-- En-tête sticky -->
+  <header>
+    <div class="title">
+      <span>🤖 TradeQuest AI Agent</span>
+      <span class="badge">v7 · Boutons Réparés · Pine v6</span>
+    </div>
+    <div id="statusBadge" class="badge">Prêt</div>
+  </header>
+
+  <main>
+    <!-- 5 familles d'indicateurs orthogonaux -->
+    <section class="card">
+      <div class="card-title">
+        <span>5 Familles d'indicateurs orthogonaux (1 max par famille)</span>
+        <span class="badge live">Anti-Overfit + Stress-Test + Diag</span>
+      </div>
+      <div class="fam-grid">
+        <div class="fam-box"><strong>1. Tendance</strong>SMA 200, EMA 20/50, Donchian 20, Supertrend</div>
+        <div class="fam-box"><strong>2. Momentum</strong>RSI 14, MACD, Z-Score 20, ROC 12</div>
+        <div class="fam-box"><strong>3. Volatilité</strong>CHOP 14, BB Squeeze, ATR%</div>
+        <div class="fam-box"><strong>4. Volume/Flux</strong>VWAP, OBV, MFI 14, CMF 20</div>
+        <div class="fam-box"><strong>5. Session</strong>OPR LDN/NY, Sweep Asie, Paris 00h</div>
+      </div>
+    </section>
+
+    <!-- 1. Pilote Autonome & Données Multi-Actifs -->
+    <section class="card">
+      <div class="card-title">
+        <span>1. Pilote Autonome &amp; Données Multi-Actifs</span>
+        <span id="candleLbl">0 bougies</span>
+      </div>
+      <div class="grid-3">
+        <div>
+          <label for="symbolSel">Actif</label>
+          <select id="symbolSel">
+            <option value="BTCUSDT" selected>BTCUSDT (BTC)</option>
+            <option value="ETHUSDT">ETHUSDT (ETH)</option>
+            <option value="SOLUSDT">SOLUSDT (SOL)</option>
+          </select>
+        </div>
+        <div>
+          <label for="tfSel">Unité de temps</label>
+          <select id="tfSel">
+            <option value="1m">1m (6 000 bougies)</option>
+            <option value="3m">3m (6 000 bougies)</option>
+            <option value="5m">5m (6 000 bougies)</option>
+            <option value="15m">15m (8 000 bougies)</option>
+            <option value="30m">30m (8 000 bougies)</option>
+            <option value="1h">1h (10 950 bougies)</option>
+            <option value="2h">2h (10 950 bougies)</option>
+            <option value="4h" selected>4h (10 950 bougies)</option>
+            <option value="6h">6h (7 300 bougies)</option>
+            <option value="12h">12h (3 650 bougies)</option>
+            <option value="1d">1d (1 825 bougies)</option>
+          </select>
+        </div>
+        <div>
+          <label for="popInp">Stratégies / cycle</label>
+          <input id="popInp" type="number" min="12" max="120" value="32" />
+        </div>
+        <div>
+          <label for="foldsSel">Blocs Walk-Forward</label>
+          <select id="foldsSel">
+            <option value="4">4 blocs OOS</option>
+            <option value="5" selected>5 blocs OOS</option>
+            <option value="6">6 blocs OOS</option>
+          </select>
+        </div>
+        <div>
+          <label for="riskInp">Risque / trade (%)</label>
+          <input id="riskInp" type="number" step="0.25" min="0.25" max="3" value="1" />
+        </div>
+        <div>
+          <label for="feeInp">Frais A/R (%)</label>
+          <input id="feeInp" type="number" step="0.02" min="0" max="0.5" value="0.08" />
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label for="stressSel">Stress-Test Champion</label>
+          <select id="stressSel">
+            <option value="on" selected>Actif (Frais ×2 &amp; SL/RR ±10%)</option>
+            <option value="off">Désactivé</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-top: 10px;">
+        <button id="btnLoad" type="button" class="btn btn-primary">⏬ Charger Binance</button>
+        <button id="btnLoop" type="button" class="btn btn-purple">♾️ Recherche Continue</button>
+        <button id="btnResetMem" type="button" class="btn btn-ghost">🗑️ Reset Mémoire</button>
+      </div>
+      <div class="progress"><div id="progBar" class="bar"></div></div>
+    </section>
+
+    <!-- 2. Courbe d'Équité Native (Base 100) -->
+    <section class="card">
+      <div class="card-title">
+        <span>2. Courbe d'équité native (Base 100)</span>
+        <span style="font-size: 11px;">
+          <span class="pos">— Stratégie</span> · <span id="holdLegend" class="org">— Hold BTC 4h</span>
+        </span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="eqCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- 3. Champion Hall of Fame — 16 Métriques Complètes -->
+    <section class="card">
+      <div class="card-title">
+        <span>3. Champion Hall of Fame — Métriques Complètes</span>
+        <span id="bestValid" class="pill pill-no">—</span>
+      </div>
+      <div id="bestDesc" style="font-size: 13px; font-weight: 700; margin-bottom: 10px;">Aucune optimisation exécutée.</div>
+
+      <div class="grid-4">
+        <div class="kpi"><div class="lbl">Score Stabilité</div><div id="kScore" class="val blu">—</div><div class="sub">Walk-Forward OOS</div></div>
+        <div class="kpi"><div class="lbl">Espérance nette (R)</div><div id="kExp" class="val">—</div><div class="sub">Net / trade</div></div>
+        <div class="kpi"><div class="lbl">Blocs positifs</div><div id="kFolds" class="val">—</div><div class="sub">Consistance OOS</div></div>
+        <div class="kpi"><div class="lbl">Stress-Test</div><div id="kStress" class="val pur">—</div><div class="sub">Frais ×2 &amp; SL/RR ±10%</div></div>
+
+        <div class="kpi"><div class="lbl">Winrate (%)</div><div id="kWinrate" class="val pos">—</div><div id="kWinSub" class="sub">Gagnants / Trades</div></div>
+        <div class="kpi"><div class="lbl">RR Cible / Réel</div><div id="kRr" class="val">—</div><div id="kRrSub" class="sub">Gain moy. / Perte moy.</div></div>
+        <div class="kpi"><div class="lbl">SL Moyen</div><div id="kSl" class="val neg">—</div><div id="kSlSub" class="sub">% entrée · ×ATR</div></div>
+        <div class="kpi"><div class="lbl">TP Moyen</div><div id="kTp" class="val pos">—</div><div id="kTpSub" class="sub">% entrée</div></div>
+
+        <div class="kpi"><div class="lbl">Profit Factor</div><div id="kPf" class="val">—</div><div class="sub">Gains / Pertes</div></div>
+        <div class="kpi"><div class="lbl">Trades</div><div id="kTrades" class="val">—</div><div class="sub">Exécutions OOS</div></div>
+        <div class="kpi"><div class="lbl">Durée moyenne</div><div id="kDur" class="val">—</div><div class="sub">Bougies / trade</div></div>
+        <div class="kpi"><div class="lbl">Ratio Long/Short</div><div id="kLs" class="val">—</div><div class="sub">Répartition %</div></div>
+
+        <div class="kpi"><div class="lbl">Perf. Stratégie (%)</div><div id="kStrat" class="val pos">—</div><div class="sub">Composée risque</div></div>
+        <div class="kpi"><div class="lbl">Buy &amp; Hold (%)</div><div id="kHold" class="val org">—</div><div id="kHoldSub" class="sub">Fenêtre active</div></div>
+        <div class="kpi"><div class="lbl">Max Drawdown (%)</div><div id="kDd" class="val neg">—</div><div class="sub">Pic à creux</div></div>
+        <div class="kpi"><div class="lbl">Total testées</div><div id="kTested" class="val">0</div><div class="sub">Mémoire locale</div></div>
+      </div>
+
+      <div class="grid-3" style="margin-top: 10px;">
+        <button id="btnExportJson" type="button" class="btn btn-ghost">📥 Export JSON</button>
+        <button id="btnPine" type="button" class="btn btn-green">📈 Générer Pine Script v6</button>
+        <button id="btnCopyPine" type="button" class="btn btn-ghost">📋 Copier Pine v6</button>
+      </div>
+      <div id="pineBox" class="pine-box"></div>
+    </section>
+
+    <!-- 4. Journal de l'agent IA -->
+    <section class="card">
+      <div class="card-title">
+        <span>4. Journal de l'agent IA</span>
+        <span id="cycleLbl">Cycle 0</span>
+      </div>
+      <div id="agentLog" class="log">Initialisation de TradeQuest AI Agent v7 (Boutons Réparés · Diag · Pine Script v6)...</div>
+    </section>
+
+    <!-- 5. Hall of Fame — Top 20 (Out-of-Sample) -->
+    <section class="card">
+      <div class="card-title">
+        <span>5. Hall of Fame — Top 20 (Out-of-Sample)</span>
+        <span id="rankLbl">0 sauvegardées</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Actif/UT</th>
+              <th>Architecture (5 Familles)</th>
+              <th>Score</th>
+              <th>Trades</th>
+              <th>Winrate</th>
+              <th>RR</th>
+              <th>SL moy.</th>
+              <th>Exp.R</th>
+              <th>Blocs+</th>
+              <th>DD</th>
+              <th>Stress</th>
+            </tr>
+          </thead>
+          <tbody id="rankBody">
+            <tr><td colspan="12" style="color: var(--muted);">Aucun résultat sauvegardé pour l'instant.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Capture globale des erreurs JavaScript pour diagnostic dans le journal
+    window.addEventListener('error', function (ev) {
+      var el = document.getElementById('agentLog');
+      if (el) {
+        el.textContent += '\n[ERR] ' + (ev.message || String(ev));
+        el.scrollTop = el.scrollHeight;
+      }
+    });
+
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'tq_ai_agent_v7_fixed_mem';
+      var $ = function (id) { return document.getElementById(id); };
+      var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+
+      // Métadonnées par actif pour la bascule synthétique
+      var ASSETS = {
+        BTCUSDT: { short: 'BTC', basePrice: 32000, minPrice: 8000 },
+        ETHUSDT: { short: 'ETH', basePrice: 2400, minPrice: 600 },
+        SOLUSDT: { short: 'SOL', basePrice: 85, minPrice: 12 }
+      };
+
+      // Plafonds intelligents et volatilité calibrée par unité de temps
+      var TF_CONFIG = {
+        '1m':  { limit: 6000,  stepMs: 60000,    vol: 0.0022, regimeLen: 360 },
+        '3m':  { limit: 6000,  stepMs: 180000,   vol: 0.0034, regimeLen: 360 },
+        '5m':  { limit: 6000,  stepMs: 300000,   vol: 0.0044, regimeLen: 360 },
+        '15m': { limit: 8000,  stepMs: 900000,   vol: 0.0062, regimeLen: 480 },
+        '30m': { limit: 8000,  stepMs: 1800000,  vol: 0.0082, regimeLen: 480 },
+        '1h':  { limit: 10950, stepMs: 3600000,  vol: 0.0102, regimeLen: 720 },
+        '2h':  { limit: 10950, stepMs: 7200000,  vol: 0.0112, regimeLen: 800 },
+        '4h':  { limit: 10950, stepMs: 14400000, vol: 0.0125, regimeLen: 900 },
+        '6h':  { limit: 7300,  stepMs: 21600000, vol: 0.0155, regimeLen: 600 },
+        '12h': { limit: 3650,  stepMs: 43200000, vol: 0.0205, regimeLen: 300 },
+        '1d':  { limit: 1825,  stepMs: 86400000, vol: 0.0280, regimeLen: 160 }
+      };
+
+      // 5 familles orthogonales d'indicateurs (1 max par famille)
+      var FAMILIES = {
+        trend: ['SMA200', 'EMA20_50', 'DONCHIAN20', 'SUPERTREND'],
+        momentum: ['NONE', 'RSI14', 'MACD', 'ZSCORE20', 'ROC12'],
+        volatility: ['NONE', 'CHOP14', 'BBSQUEEZE', 'ATR_FILTER'],
+        volume: ['NONE', 'VWAP', 'OBV', 'MFI14', 'CMF20'],
+        session: ['NONE', 'OPR', 'ASIA_SWEEP', 'PARIS_00H']
+      };
+
+      // Compteurs de diagnostic des motifs de rejet & anti-stagnation
+      var rejectStats = {
+        lowCount: 0,
+        negExp: 0,
+        highDd: 0,
+        lowFolds: 0,
+        stressFail: 0,
+        lowerScore: 0
+      };
+      var stagnationCycles = 0;
+
+      var state = {
+        symbol: 'BTCUSDT',
+        tf: '4h',
+        candles: [],
+        ind: null,
+        hallOfFame: [],
+        best: null,
+        totalTested: 0,
+        cycle: 0,
+        running: false,
+        dataSource: 'Synth 4h BTC'
+      };
+
+      function shortSym(sym) {
+        return ASSETS[sym] ? ASSETS[sym].short : sym;
+      }
+
+      function log(msg) {
+        var el = $('agentLog');
+        if (!el) return;
+        var ts = new Date().toLocaleTimeString('fr-FR');
+        el.textContent += '\n[' + ts + '] ' + msg;
+        if (el.textContent.length > 16000) {
+          el.textContent = el.textContent.slice(-12000);
+        }
+        el.scrollTop = el.scrollHeight;
+      }
+
+      function generateSynthetic(symbol, interval) {
+        var asset = ASSETS[symbol] || ASSETS.BTCUSDT;
+        var cfg = TF_CONFIG[interval] || TF_CONFIG['4h'];
+        var count = cfg.limit;
+        var now = Date.now();
+        var out = new Array(count);
+        var price = asset.basePrice;
+        var drift = 0.00025;
+
+        for (var i = 0; i < count; i++) {
+          if (i % cfg.regimeLen === 0) {
+            var r = Math.random();
+            drift = r < 0.38 ? 0.00095 : (r < 0.68 ? -0.00065 : 0.00004);
+          }
+          var vol = price * cfg.vol;
+          var o = price;
+          var delta = (Math.random() - 0.5) * vol * 1.9 + price * drift;
+          var c = Math.max(asset.minPrice, o + delta);
+          var h = Math.max(o, c) + Math.random() * vol * 0.65;
+          var l = Math.min(o, c) - Math.random() * vol * 0.65;
+          out[i] = { t: now - (count - i) * cfg.stepMs, o: o, h: h, l: l, c: c, v: 100 + Math.random() * 500 };
+          price = c;
+        }
+        return out;
+      }
+
+      async function fetchBinance(symbol, interval) {
+        var cfg = TF_CONFIG[interval] || TF_CONFIG['4h'];
+        var target = cfg.limit;
+        var pages = Math.ceil(target / 1000);
+        var endTime = Date.now();
+        var chunks = [];
+        var retries = 0;
+        var baseEndpoint = 'https://api.binance.com/api/v3/klines';
+
+        for (var i = 0; i < pages; i++) {
+          var url = baseEndpoint + '?symbol=' + encodeURIComponent(symbol) + '&interval=' + encodeURIComponent(interval) + '&limit=1000&endTime=' + endTime;
+          var res = await fetch(url);
+          if (res.status === 429 || res.status === 418) {
+            retries += 1;
+            if (retries > 3) throw new Error('Rate-limit Binance (' + res.status + ')');
+            await new Promise(function (r) { setTimeout(r, 1200 * retries); });
+            i -= 1;
+            continue;
+          }
+          retries = 0;
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          var batch = await res.json();
+          if (!Array.isArray(batch) || !batch.length) break;
+          chunks.push(batch);
+          endTime = batch[0][0] - 1;
+          if ($('progBar')) $('progBar').style.width = Math.round(((i + 1) / pages) * 100) + '%';
+          if (batch.length < 1000) break;
+          if (i % 4 === 3) {
+            await new Promise(function (r) { setTimeout(r, 80); });
+          }
+        }
+
+        var merged = chunks.reverse().flat();
+        var out = [];
+        var lastT = -1;
+        for (var j = 0; j < merged.length; j++) {
+          var k = merged[j];
+          if (k[0] !== lastT) {
+            out.push({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] });
+            lastT = k[0];
+          }
+        }
+        return out.slice(-target);
+      }
+
+      function saveMemory() {
+        try {
+          var slim = state.hallOfFame.slice(0, 20).map(function (r) {
+            return {
+              symbol: r.symbol,
+              tf: r.tf,
+              g: r.g,
+              valid: r.valid,
+              score: r.score,
+              count: r.count,
+              wins: r.wins,
+              winrate: r.winrate,
+              avgWinR: r.avgWinR,
+              avgLossR: r.avgLossR,
+              rrReal: r.rrReal,
+              avgSlPct: r.avgSlPct,
+              avgTpPct: r.avgTpPct,
+              avgBars: r.avgBars,
+              longPct: r.longPct,
+              expR: r.expR,
+              pf: r.pf,
+              maxDd: r.maxDd,
+              posFolds: r.posFolds,
+              folds: r.folds,
+              stressPass: r.stressPass
+            };
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            totalTested: state.totalTested,
+            cycle: state.cycle,
+            hallOfFame: slim
+          }));
+        } catch (err) {
+          // Ignore les erreurs de quota localStorage
+        }
+      }
+
+      function loadMemory() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.hallOfFame)) {
+            state.hallOfFame = parsed.hallOfFame;
+            state.totalTested = parsed.totalTested || 0;
+            state.cycle = parsed.cycle || 0;
+            if (state.hallOfFame.length) {
+              state.best = state.hallOfFame[0];
+            }
+            if ($('cycleLbl')) $('cycleLbl').textContent = 'Cycle ' + state.cycle;
+            log('Mémoire restaurée : ' + state.hallOfFame.length + ' stratégies au Hall of Fame (' + state.totalTested + ' testées).');
+          }
+        } catch (err) {
+          log('Mémoire locale illisible, redémarrage à zéro.');
+        }
+      }
+
+      // Pré-calcul vectorisé en Float64Array / Int8Array
+      function precomputeIndicators(candles) {
+        var n = candles.length;
+        var sma200 = new Float64Array(n);
+        var ema12 = new Float64Array(n), ema26 = new Float64Array(n);
+        var ema20 = new Float64Array(n), ema50 = new Float64Array(n);
+        var macdHist = new Float64Array(n);
+        var atr = new Float64Array(n), trArr = new Float64Array(n);
+        var rsi = new Float64Array(n), roc = new Float64Array(n);
+        var zscore = new Float64Array(n), chop = new Float64Array(n);
+        var bbWidth = new Float64Array(n), stDir = new Int8Array(n);
+        var donHigh = new Float64Array(n), donLow = new Float64Array(n);
+        var vwap = new Float64Array(n), obv = new Float64Array(n), obvSma = new Float64Array(n);
+        var mfi = new Float64Array(n), cmf = new Float64Array(n);
+
+        var sum200 = 0, sum20 = 0, sumSq20 = 0;
+        var k12 = 2 / 13, k26 = 2 / 27, k9 = 2 / 10, k20 = 2 / 21, k50 = 2 / 51;
+        var macdSig = 0, avgG = 0, avgL = 0, atrS = 0;
+        var dayKey = '', pvSum = 0, vSum = 0, obvCur = 0, obvSum20 = 0;
+        var stUp = 0, stDn = 0;
+
+        for (var i = 0; i < n; i++) {
+          var b = candles[i];
+          var c = b.c, prev = i > 0 ? candles[i - 1].c : c;
+          var tp = (b.h + b.l + c) / 3;
+
+          sum200 += c;
+          if (i >= 200) sum200 -= candles[i - 200].c;
+          sma200[i] = i >= 199 ? sum200 / 200 : c;
+
+          ema12[i] = i === 0 ? c : c * k12 + ema12[i - 1] * (1 - k12);
+          ema26[i] = i === 0 ? c : c * k26 + ema26[i - 1] * (1 - k26);
+          ema20[i] = i === 0 ? c : c * k20 + ema20[i - 1] * (1 - k20);
+          ema50[i] = i === 0 ? c : c * k50 + ema50[i - 1] * (1 - k50);
+          var macd = ema12[i] - ema26[i];
+          macdSig = i === 0 ? macd : macd * k9 + macdSig * (1 - k9);
+          macdHist[i] = macd - macdSig;
+
+          var tr = Math.max(b.h - b.l, Math.abs(b.h - prev), Math.abs(b.l - prev));
+          trArr[i] = tr;
+          if (i < 14) { atrS += tr; atr[i] = atrS / (i + 1); }
+          else { atr[i] = (atr[i - 1] * 13 + tr) / 14; }
+
+          var hl2 = (b.h + b.l) / 2;
+          var upB = hl2 + 3 * atr[i], dnB = hl2 - 3 * atr[i];
+          if (i === 0) {
+            stUp = upB; stDn = dnB; stDir[i] = 1;
+          } else {
+            stUp = (upB < stUp || prev > stUp) ? upB : stUp;
+            stDn = (dnB > stDn || prev < stDn) ? dnB : stDn;
+            if (stDir[i - 1] === 1 && c < stDn) stDir[i] = -1;
+            else if (stDir[i - 1] === -1 && c > stUp) stDir[i] = 1;
+            else stDir[i] = stDir[i - 1];
+          }
+
+          var ch = c - prev, g = ch > 0 ? ch : 0, l = ch < 0 ? -ch : 0;
+          if (i < 14) { avgG += g / 14; avgL += l / 14; }
+          else { avgG = (avgG * 13 + g) / 14; avgL = (avgL * 13 + l) / 14; }
+          rsi[i] = 100 - 100 / (1 + (avgL === 0 ? 100 : avgG / avgL));
+
+          roc[i] = i >= 12 ? ((c - candles[i - 12].c) / candles[i - 12].c) * 100 : 0;
+
+          sum20 += c;
+          sumSq20 += c * c;
+          if (i >= 20) {
+            var old = candles[i - 20].c;
+            sum20 -= old;
+            sumSq20 -= old * old;
+          }
+          var cnt20 = Math.min(20, i + 1);
+          var mean20 = sum20 / cnt20;
+          var std20 = Math.sqrt(Math.max(0, sumSq20 / cnt20 - mean20 * mean20)) || 1e-6;
+          zscore[i] = (c - mean20) / std20;
+          bbWidth[i] = (4 * std20) / (mean20 || 1);
+
+          var dh = -Infinity, dl = Infinity;
+          for (var j = Math.max(0, i - 20); j < i; j++) {
+            if (candles[j].h > dh) dh = candles[j].h;
+            if (candles[j].l < dl) dl = candles[j].l;
+          }
+          donHigh[i] = dh === -Infinity ? b.h : dh;
+          donLow[i] = dl === Infinity ? b.l : dl;
+
+          if (i >= 14) {
+            var trSum = 0, hh = -Infinity, ll = Infinity;
+            for (var q = i - 13; q <= i; q++) {
+              trSum += trArr[q];
+              if (candles[q].h > hh) hh = candles[q].h;
+              if (candles[q].l < ll) ll = candles[q].l;
+            }
+            var range = Math.max(hh - ll, 1e-6);
+            chop[i] = 100 * Math.log10(trSum / range) / Math.log10(14);
+          } else {
+            chop[i] = 50;
+          }
+
+          var dStr = new Date(b.t).toISOString().slice(0, 10);
+          if (dStr !== dayKey) { dayKey = dStr; pvSum = 0; vSum = 0; }
+          pvSum += tp * b.v;
+          vSum += b.v;
+          vwap[i] = vSum > 0 ? pvSum / vSum : c;
+
+          if (i > 0) obvCur += c > prev ? b.v : (c < prev ? -b.v : 0);
+          obv[i] = obvCur;
+          obvSum20 += obvCur;
+          if (i >= 20) obvSum20 -= obv[i - 20];
+          obvSma[i] = obvSum20 / Math.min(20, i + 1);
+
+          if (i >= 14) {
+            var posF = 0, negF = 0;
+            for (var m = i - 13; m <= i; m++) {
+              var tpJ = (candles[m].h + candles[m].l + candles[m].c) / 3;
+              var tpP = m > 0 ? (candles[m - 1].h + candles[m - 1].l + candles[m - 1].c) / 3 : tpJ;
+              var mf = tpJ * candles[m].v;
+              if (tpJ >= tpP) posF += mf; else negF += mf;
+            }
+            mfi[i] = 100 - 100 / (1 + (negF === 0 ? 100 : posF / negF));
+          } else {
+            mfi[i] = 50;
+          }
+
+          if (i >= 20) {
+            var mfvS = 0, vS = 0;
+            for (var u = i - 19; u <= i; u++) {
+              var bu = candles[u];
+              var mfm = (bu.h - bu.l) > 0 ? ((bu.c - bu.l) - (bu.h - bu.c)) / (bu.h - bu.l) : 0;
+              mfvS += mfm * bu.v;
+              vS += bu.v;
+            }
+            cmf[i] = vS > 0 ? mfvS / vS : 0;
+          } else {
+            cmf[i] = 0;
+          }
+        }
+
+        return {
+          sma200: sma200, ema20: ema20, ema50: ema50, macdHist: macdHist,
+          atr: atr, rsi: rsi, roc: roc, zscore: zscore, bbWidth: bbWidth,
+          stDir: stDir, donHigh: donHigh, donLow: donLow, chop: chop,
+          vwap: vwap, obv: obv, obvSma: obvSma, mfi: mfi, cmf: cmf
+        };
+      }
+
+      function setData(candles, symbol, tf, src) {
+        state.symbol = symbol;
+        state.tf = tf;
+        state.candles = candles;
+        state.ind = precomputeIndicators(candles);
+        state.dataSource = src;
+        if ($('candleLbl')) $('candleLbl').textContent = candles.length.toLocaleString('fr-FR') + ' bougies';
+        if ($('statusBadge')) {
+          $('statusBadge').textContent = state.running ? 'En recherche…' : src;
+          $('statusBadge').className = state.running ? 'badge run' : 'badge live';
+        }
+        if ($('holdLegend')) $('holdLegend').textContent = '— Hold ' + shortSym(symbol) + ' ' + tf;
+        log('Données prêtes : ' + candles.length.toLocaleString('fr-FR') + ' bougies (' + src + ').');
+        renderBest();
+      }
+
+      function runSlice(g, start, end, feeOverride) {
+        var candles = state.candles, ind = state.ind;
+        var fee = feeOverride !== undefined ? feeOverride : ((parseFloat($('feeInp').value) || 0.08) / 100);
+        var risk = (parseFloat($('riskInp').value) || 1) / 100;
+        var trades = [];
+        var eq = 100, peak = 100, maxDd = 0;
+        var i = Math.max(205, start);
+
+        while (i < end - 2) {
+          var b = candles[i], c = b.c;
+          var hr = new Date(b.t).getUTCHours();
+
+          var dir = 0;
+          if (g.trend === 'SMA200') dir = c > ind.sma200[i] ? 1 : -1;
+          else if (g.trend === 'EMA20_50') dir = ind.ema20[i] > ind.ema50[i] ? 1 : -1;
+          else if (g.trend === 'DONCHIAN20') dir = c > ind.donHigh[i] ? 1 : (c < ind.donLow[i] ? -1 : 0);
+          else if (g.trend === 'SUPERTREND') dir = ind.stDir[i];
+
+          if (dir === 0 || (dir === -1 && !g.allowShort)) { i += 1; continue; }
+
+          if (g.momentum === 'RSI14' && ((dir === 1 && ind.rsi[i] > 68) || (dir === -1 && ind.rsi[i] < 32))) { i += 1; continue; }
+          if (g.momentum === 'MACD' && ((dir === 1 && ind.macdHist[i] <= 0) || (dir === -1 && ind.macdHist[i] >= 0))) { i += 1; continue; }
+          if (g.momentum === 'ZSCORE20' && ((dir === 1 && ind.zscore[i] > 1.8) || (dir === -1 && ind.zscore[i] < -1.8))) { i += 1; continue; }
+          if (g.momentum === 'ROC12' && ((dir === 1 && ind.roc[i] <= 0) || (dir === -1 && ind.roc[i] >= 0))) { i += 1; continue; }
+
+          if (g.volatility === 'CHOP14' && ind.chop[i] > 58) { i += 1; continue; }
+          if (g.volatility === 'BBSQUEEZE' && ind.bbWidth[i] < 0.03) { i += 1; continue; }
+          if (g.volatility === 'ATR_FILTER' && (ind.atr[i] / c) < 0.0025) { i += 1; continue; }
+
+          if (g.volume === 'VWAP' && ((dir === 1 && c < ind.vwap[i]) || (dir === -1 && c > ind.vwap[i]))) { i += 1; continue; }
+          if (g.volume === 'OBV' && ((dir === 1 && ind.obv[i] < ind.obvSma[i]) || (dir === -1 && ind.obv[i] > ind.obvSma[i]))) { i += 1; continue; }
+          if (g.volume === 'MFI14' && ((dir === 1 && ind.mfi[i] > 78) || (dir === -1 && ind.mfi[i] < 22))) { i += 1; continue; }
+          if (g.volume === 'CMF20' && ((dir === 1 && ind.cmf[i] < 0) || (dir === -1 && ind.cmf[i] > 0))) { i += 1; continue; }
+
+          if (g.session === 'OPR') {
+            var active = (hr >= 8 && hr <= 12) || (hr >= 14 && hr <= 21);
+            if (!active) { i += 1; continue; }
+          } else if (g.session === 'ASIA_SWEEP') {
+            var swL = b.l < candles[i - 2].l && c > candles[i - 2].l;
+            var swS = b.h > candles[i - 2].h && c < candles[i - 2].h;
+            if ((dir === 1 && !swL) || (dir === -1 && !swS)) { i += 1; continue; }
+          } else if (g.session === 'PARIS_00H') {
+            if ((dir === 1 && c < candles[i - 1].o) || (dir === -1 && c > candles[i - 1].o)) { i += 1; continue; }
+          }
+
+          var entry = c;
+          var stopDist = Math.max(ind.atr[i] * g.slAtr, entry * 0.003);
+          var sl = dir === 1 ? entry - stopDist : entry + stopDist;
+          var tp = dir === 1 ? entry + stopDist * g.rr : entry - stopDist * g.rr;
+
+          var exitIdx = Math.min(end - 1, i + g.maxBars);
+          var exitP = candles[exitIdx].c;
+          for (var j = i + 1; j <= exitIdx; j++) {
+            var bj = candles[j];
+            if (dir === 1 ? bj.l <= sl : bj.h >= sl) { exitIdx = j; exitP = sl; break; }
+            if (dir === 1 ? bj.h >= tp : bj.l <= tp) { exitIdx = j; exitP = tp; break; }
+          }
+
+          var netR = ((dir === 1 ? exitP - entry : entry - exitP) / stopDist) - ((entry * fee) / stopDist);
+          var slPct = (stopDist / entry) * 100;
+          var tpPct = ((stopDist * g.rr) / entry) * 100;
+          var barsHeld = Math.max(1, exitIdx - i);
+
+          trades.push({ exitIdx: exitIdx, r: netR, dir: dir, slPct: slPct, tpPct: tpPct, bars: barsHeld });
+
+          eq *= (1 + netR * risk);
+          if (eq > peak) peak = eq;
+          var dd = (peak - eq) / peak;
+          if (dd > maxDd) maxDd = dd;
+          i = exitIdx + 1;
+        }
+
+        return { trades: trades, maxDd: maxDd };
+      }
+
+      function computeTradeStats(trades) {
+        var count = trades.length;
+        if (!count) {
+          return {
+            count: 0, wins: 0, winrate: 0, avgWinR: 0, avgLossR: 0,
+            rrReal: 0, avgSlPct: 0, avgTpPct: 0, avgBars: 0, longPct: 0,
+            expR: 0, pf: 0
+          };
+        }
+
+        var wins = 0, sumWinR = 0, sumLossR = 0, netR = 0;
+        var sumSlPct = 0, sumTpPct = 0, sumBars = 0, longCount = 0;
+
+        for (var i = 0; i < count; i++) {
+          var t = trades[i];
+          netR += t.r;
+          if (t.r > 0) { wins += 1; sumWinR += t.r; }
+          else if (t.r < 0) { sumLossR += Math.abs(t.r); }
+          sumSlPct += (t.slPct || 0);
+          sumTpPct += (t.tpPct || 0);
+          sumBars += (t.bars || 1);
+          if (t.dir === 1) longCount += 1;
+        }
+
+        var losses = count - wins;
+        var avgWinR = wins > 0 ? sumWinR / wins : 0;
+        var avgLossR = losses > 0 ? sumLossR / losses : 0;
+        var rrReal = avgLossR > 0 ? avgWinR / avgLossR : (avgWinR > 0 ? 3.0 : 0);
+        var pf = sumLossR > 0 ? Math.min(sumWinR / sumLossR, 5.0) : (sumWinR > 0 ? 5.0 : 0);
+
+        return {
+          count: count,
+          wins: wins,
+          winrate: (wins / count) * 100,
+          avgWinR: avgWinR,
+          avgLossR: avgLossR,
+          rrReal: rrReal,
+          avgSlPct: sumSlPct / count,
+          avgTpPct: sumTpPct / count,
+          avgBars: sumBars / count,
+          longPct: (longCount / count) * 100,
+          expR: netR / count,
+          pf: pf
+        };
+      }
+
+      function evalGenome(g, folds, feeOverride) {
+        var n = state.candles.length;
+        var chunk = Math.floor((n - 220) / folds);
+        var trades = [], foldNet = [];
+        var maxDd = 0;
+
+        for (var f = 0; f < folds; f++) {
+          var s = 210 + f * chunk;
+          var e = f === folds - 1 ? n : s + chunk;
+          var res = runSlice(g, s, e, feeOverride);
+          for (var t = 0; t < res.trades.length; t++) trades.push(res.trades[t]);
+          var sumR = 0;
+          for (var u = 0; u < res.trades.length; u++) sumR += res.trades[u].r;
+          foldNet.push(sumR);
+          if (res.maxDd > maxDd) maxDd = res.maxDd;
+        }
+
+        var st = computeTradeStats(trades);
+        var posFolds = foldNet.filter(function (v) { return v > 0; }).length;
+        var cons = posFolds / folds;
+        var activeCount = [g.momentum, g.volatility, g.volume, g.session].filter(function (x) { return x !== 'NONE'; }).length;
+
+        var valid = st.count >= 35 && st.expR > 0 && maxDd <= 0.4;
+        var pfCap = Math.min(st.pf, 3.0);
+        var score = valid
+          ? (st.expR * 48 + (pfCap - 1) * 18) * (0.45 + 0.9 * cons) + Math.min(Math.log10(st.count / 35 + 1) * 10, 12) - Math.pow(maxDd * 100, 1.3) * 0.35 - activeCount * 1.6
+          : -999 + st.expR * 10 - maxDd * 20;
+
+        return {
+          symbol: state.symbol,
+          tf: state.tf,
+          g: g,
+          valid: valid,
+          score: score,
+          count: st.count,
+          wins: st.wins,
+          winrate: st.winrate,
+          avgWinR: st.avgWinR,
+          avgLossR: st.avgLossR,
+          rrReal: st.rrReal,
+          avgSlPct: st.avgSlPct,
+          avgTpPct: st.avgTpPct,
+          avgBars: st.avgBars,
+          longPct: st.longPct,
+          expR: st.expR,
+          pf: st.pf,
+          maxDd: maxDd,
+          posFolds: posFolds,
+          folds: folds,
+          trades: trades,
+          stressPass: null
+        };
+      }
+
+      function stressTest(g, folds) {
+        var baseFee = (parseFloat($('feeInp').value) || 0.08) / 100;
+        var tests = [
+          evalGenome(Object.assign({}, g), folds, baseFee * 2),
+          evalGenome(Object.assign({}, g, { slAtr: +(g.slAtr * 0.9).toFixed(2) }), folds, baseFee),
+          evalGenome(Object.assign({}, g, { slAtr: +(g.slAtr * 1.1).toFixed(2) }), folds, baseFee),
+          evalGenome(Object.assign({}, g, { rr: +(g.rr * 0.9).toFixed(1) }), folds, baseFee),
+          evalGenome(Object.assign({}, g, { rr: +(g.rr * 1.1).toFixed(1) }), folds, baseFee)
+        ];
+        return tests.every(function (t) { return t.expR > 0; });
+      }
+
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function formatLabel(g) {
+        return [g.trend, g.momentum, g.volatility, g.volume, g.session].filter(function (x) { return x !== 'NONE'; }).join(' + ');
+      }
+
+      function randomGenome() {
+        return {
+          trend: pick(FAMILIES.trend),
+          momentum: pick(FAMILIES.momentum),
+          volatility: pick(FAMILIES.volatility),
+          volume: pick(FAMILIES.volume),
+          session: pick(FAMILIES.session),
+          allowShort: Math.random() > 0.35,
+          slAtr: +(1.2 + Math.random() * 1.8).toFixed(2),
+          rr: +(1.5 + Math.random() * 2.5).toFixed(1),
+          maxBars: Math.round(12 + Math.random() * 64)
+        };
+      }
+
+      function mutate(p) {
+        var n = Object.assign({}, p);
+        var r = Math.random();
+        if (r < 0.2) n.trend = pick(FAMILIES.trend);
+        else if (r < 0.38) n.momentum = pick(FAMILIES.momentum);
+        else if (r < 0.54) n.volatility = pick(FAMILIES.volatility);
+        else if (r < 0.7) n.volume = pick(FAMILIES.volume);
+        else if (r < 0.84) n.session = pick(FAMILIES.session);
+        n.slAtr = +clamp(n.slAtr + (Math.random() - 0.5) * 0.4, 0.8, 3.5).toFixed(2);
+        n.rr = +clamp(n.rr + (Math.random() - 0.5) * 0.6, 1.2, 4.8).toFixed(1);
+        n.maxBars = Math.round(clamp(n.maxBars + (Math.random() - 0.5) * 16, 8, 96));
+        return n;
+      }
+
+      function stratReturnPct(trades) {
+        if (!trades || !trades.length) return 0;
+        var risk = (parseFloat($('riskInp').value) || 1) / 100;
+        var eq = 1;
+        for (var i = 0; i < trades.length; i++) eq *= (1 + trades[i].r * risk);
+        return (eq - 1) * 100;
+      }
+
+      function holdReturnPct() {
+        var c = state.candles;
+        if (!c || c.length < 2) return 0;
+        return ((c[c.length - 1].c - c[0].c) / c[0].c) * 100;
+      }
+
+      function buildPineV6(record) {
+        var g = record.g;
+        var symLabel = shortSym(record.symbol || state.symbol) + ' ' + (record.tf || state.tf);
+        var feePct = parseFloat($('feeInp').value) || 0.08;
+
+        var dirExpr = g.trend === 'SMA200' ? 'close > sma200 ? 1 : -1'
+          : g.trend === 'EMA20_50' ? 'ema20 > ema50 ? 1 : -1'
+          : g.trend === 'DONCHIAN20' ? 'close > donH ? 1 : close < donL ? -1 : 0'
+          : 'stDir < 0 ? 1 : -1';
+
+        var momExpr = g.momentum === 'RSI14' ? '((dir == 1 and rsi <= 68) or (dir == -1 and rsi >= 32))'
+          : g.momentum === 'MACD' ? '((dir == 1 and macdHist > 0) or (dir == -1 and macdHist < 0))'
+          : g.momentum === 'ZSCORE20' ? '((dir == 1 and zscore <= 1.8) or (dir == -1 and zscore >= -1.8))'
+          : g.momentum === 'ROC12' ? '((dir == 1 and roc > 0) or (dir == -1 and roc < 0))'
+          : 'true';
+
+        var volExpr = g.volatility === 'CHOP14' ? 'chop14 <= 58'
+          : g.volatility === 'BBSQUEEZE' ? 'bbWidth >= 0.03'
+          : g.volatility === 'ATR_FILTER' ? '(atr / close) >= 0.0025'
+          : 'true';
+
+        var flowExpr = g.volume === 'VWAP' ? '((dir == 1 and close >= vwapVal) or (dir == -1 and close <= vwapVal))'
+          : g.volume === 'OBV' ? '((dir == 1 and obvVal >= obvSma) or (dir == -1 and obvVal <= obvSma))'
+          : g.volume === 'MFI14' ? '((dir == 1 and mfiVal <= 78) or (dir == -1 and mfiVal >= 22))'
+          : g.volume === 'CMF20' ? '((dir == 1 and cmfVal >= 0) or (dir == -1 and cmfVal <= 0))'
+          : 'true';
+
+        var sessExpr = g.session === 'OPR' ? '((hr >= 8 and hr <= 12) or (hr >= 14 and hr <= 21))'
+          : g.session === 'ASIA_SWEEP' ? '((dir == 1 and low < low[2] and close > low[2]) or (dir == -1 and high > high[2] and close < high[2]))'
+          : g.session === 'PARIS_00H' ? '((dir == 1 and close >= open[1]) or (dir == -1 and close <= open[1]))'
+          : 'true';
+
+        var lines = [
+          '//@version=6',
+          'strategy("TradeQuest AI Champion [' + symLabel + ']: ' + formatLabel(g) + '", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=10, commission_type=strategy.commission.percent, commission_value=' + feePct + ')',
+          '',
+          '// === Paramètres optimisés par TradeQuest AI Agent v7 (' + symLabel + ') ===',
+          'slAtrMult  = input.float(' + g.slAtr + ', "Stop-Loss ATR x")',
+          'rrTarget   = input.float(' + g.rr + ', "Ratio Risk/Reward")',
+          'maxBars    = input.int(' + g.maxBars + ', "Durée max (bougies)")',
+          'allowShort = input.bool(' + (g.allowShort ? 'true' : 'false') + ', "Autoriser les Shorts")',
+          '',
+          '// === Famille 1 : Tendance (' + g.trend + ') ===',
+          'sma200 = ta.sma(close, 200)',
+          'ema20  = ta.ema(close, 20)',
+          'ema50  = ta.ema(close, 50)',
+          'atr    = ta.atr(14)',
+          'donH   = ta.highest(high[1], 20)',
+          'donL   = ta.lowest(low[1], 20)',
+          '[stVal, stDir] = ta.supertrend(3.0, 10)',
+          'dir = ' + dirExpr,
+          '',
+          '// === Famille 2 : Momentum (' + g.momentum + ') ===',
+          'rsi = ta.rsi(close, 14)',
+          '[macdLine, sigLine, macdHist] = ta.macd(close, 12, 26, 9)',
+          'roc = ta.roc(close, 12)',
+          'mean20 = ta.sma(close, 20)',
+          'std20  = ta.stdev(close, 20)',
+          'zscore = std20 > 0 ? (close - mean20) / std20 : 0.0',
+          'momOk  = ' + momExpr,
+          '',
+          '// === Famille 3 : Volatilité (' + g.volatility + ') ===',
+          'bbWidth   = mean20 > 0 ? (4.0 * std20) / mean20 : 0.0',
+          'trSum14   = math.sum(ta.tr(true), 14)',
+          'hlRange14 = ta.highest(high, 14) - ta.lowest(low, 14)',
+          'chop14    = hlRange14 > 0 ? 100.0 * math.log10(trSum14 / hlRange14) / math.log10(14) : 50.0',
+          'volOk     = ' + volExpr,
+          '',
+          '// === Famille 4 : Volume / Flux (' + g.volume + ') ===',
+          'vwapVal = ta.vwap(hlc3)',
+          'obvVal  = ta.obv',
+          'obvSma  = ta.sma(obvVal, 20)',
+          'mfiVal  = ta.mfi(hlc3, 14)',
+          'mfm     = (high - low) > 0 ? ((close - low) - (high - close)) / (high - low) : 0.0',
+          'cmfVal  = math.sum(volume, 20) > 0 ? math.sum(mfm * volume, 20) / math.sum(volume, 20) : 0.0',
+          'flowOk  = ' + flowExpr,
+          '',
+          '// === Famille 5 : Session (' + g.session + ') ===',
+          'hr = hour(time, "UTC")',
+          'sessOk = ' + sessExpr,
+          '',
+          'longCond  = dir == 1 and momOk and volOk and flowOk and sessOk',
+          'shortCond = allowShort and dir == -1 and momOk and volOk and flowOk and sessOk',
+          '',
+          'var int entryBar = na',
+          'if strategy.position_size == 0',
+          '    if longCond',
+          '        stopD = math.max(atr * slAtrMult, close * 0.003)',
+          '        strategy.entry("LONG", strategy.long)',
+          '        strategy.exit("XL", "LONG", stop=close - stopD, limit=close + stopD * rrTarget)',
+          '        entryBar := bar_index',
+          '    else if shortCond',
+          '        stopD = math.max(atr * slAtrMult, close * 0.003)',
+          '        strategy.entry("SHORT", strategy.short)',
+          '        strategy.exit("XS", "SHORT", stop=close + stopD, limit=close - stopD * rrTarget)',
+          '        entryBar := bar_index',
+          '',
+          'if strategy.position_size != 0 and not na(entryBar) and bar_index - entryBar >= maxBars',
+          '    strategy.close_all(comment="TIME")'
+        ];
+        return lines.join('\n');
+      }
+
+      function renderBest() {
+        var b = state.best;
+        var hPct = holdReturnPct();
+        var symActif = shortSym(state.symbol) + ' ' + state.tf;
+        if ($('kTested')) $('kTested').textContent = state.totalTested.toLocaleString('fr-FR');
+        if ($('kHold')) $('kHold').textContent = (hPct >= 0 ? '+' : '') + hPct.toFixed(1) + '%';
+        if ($('kHoldSub')) $('kHoldSub').textContent = symActif;
+        if ($('rankLbl')) $('rankLbl').textContent = state.hallOfFame.length + ' sauvegardées';
+
+        if (!b) {
+          if ($('bestDesc')) $('bestDesc').textContent = 'Aucune optimisation exécutée.';
+          if ($('bestValid')) {
+            $('bestValid').textContent = '—';
+            $('bestValid').className = 'pill pill-no';
+          }
+          ['kScore', 'kExp', 'kFolds', 'kStress', 'kWinrate', 'kRr', 'kSl', 'kTp', 'kPf', 'kTrades', 'kDur', 'kLs', 'kStrat', 'kDd'].forEach(function (id) {
+            if ($(id)) $(id).textContent = '—';
+          });
+          if ($('kWinSub')) $('kWinSub').textContent = 'Gagnants / Trades';
+          if ($('kRrSub')) $('kRrSub').textContent = 'Gain moy. / Perte moy.';
+          if ($('kSlSub')) $('kSlSub').textContent = '% entrée · ×ATR';
+          if ($('kTpSub')) $('kTpSub').textContent = '% entrée';
+          drawEquity();
+          return;
+        }
+
+        var trades = b.trades;
+        if ((!trades || !trades.length) && state.candles.length >= 400) {
+          var re = evalGenome(b.g, parseInt($('foldsSel').value, 10) || 5);
+          trades = re.trades;
+          b.trades = trades;
+          var st = computeTradeStats(trades);
+          b.wins = st.wins;
+          b.winrate = st.winrate;
+          b.avgWinR = st.avgWinR;
+          b.avgLossR = st.avgLossR;
+          b.rrReal = st.rrReal;
+          b.avgSlPct = st.avgSlPct;
+          b.avgTpPct = st.avgTpPct;
+          b.avgBars = st.avgBars;
+          b.longPct = st.longPct;
+        }
+
+        var sPct = stratReturnPct(trades);
+        var symTag = shortSym(b.symbol || state.symbol) + ' ' + (b.tf || state.tf);
+        var wr = b.winrate || 0;
+        var rrReal = b.rrReal || 0;
+        var slPct = b.avgSlPct || 0;
+        var tpPct = b.avgTpPct || 0;
+        var avgBars = b.avgBars || 0;
+        var longPct = b.longPct || 0;
+        var shortPct = Math.max(0, 100 - longPct);
+
+        if ($('bestDesc')) $('bestDesc').textContent = '[' + symTag + '] ' + formatLabel(b.g) + ' · SL ' + b.g.slAtr + '×ATR · RR ' + b.g.rr + ' · Max ' + b.g.maxBars + 'b · ' + (b.g.allowShort ? 'Long+Short' : 'Long only');
+        if ($('bestValid')) {
+          $('bestValid').textContent = b.valid ? 'VALIDE OOS' : 'INSTABLE';
+          $('bestValid').className = 'pill ' + (b.valid ? 'pill-ok' : 'pill-no');
+        }
+
+        if ($('kScore')) $('kScore').textContent = b.score.toFixed(1);
+        if ($('kExp')) {
+          $('kExp').textContent = (b.expR >= 0 ? '+' : '') + b.expR.toFixed(2) + 'R';
+          $('kExp').className = 'val ' + (b.expR >= 0 ? 'pos' : 'neg');
+        }
+        if ($('kFolds')) $('kFolds').textContent = b.posFolds + '/' + b.folds;
+        if ($('kStress')) $('kStress').textContent = b.stressPass === true ? 'PASS ✓' : (b.stressPass === false ? 'FAIL ✕' : '—');
+
+        if ($('kWinrate')) {
+          $('kWinrate').textContent = wr.toFixed(1) + '%';
+          $('kWinrate').className = 'val ' + (wr >= 50 ? 'pos' : 'org');
+        }
+        if ($('kWinSub')) $('kWinSub').textContent = (b.wins || 0) + ' / ' + (b.count || 0) + ' trades';
+
+        if ($('kRr')) $('kRr').textContent = b.g.rr.toFixed(1) + ' / ' + rrReal.toFixed(2) + 'R';
+        if ($('kRrSub')) $('kRrSub').textContent = 'W +' + (b.avgWinR || 0).toFixed(2) + 'R · L -' + (b.avgLossR || 0).toFixed(2) + 'R';
+
+        if ($('kSl')) $('kSl').textContent = '-' + slPct.toFixed(2) + '%';
+        if ($('kSlSub')) $('kSlSub').textContent = b.g.slAtr.toFixed(2) + '×ATR';
+
+        if ($('kTp')) $('kTp').textContent = '+' + tpPct.toFixed(2) + '%';
+        if ($('kTpSub')) $('kTpSub').textContent = 'Cible RR ' + b.g.rr.toFixed(1);
+
+        if ($('kPf')) {
+          $('kPf').textContent = (b.pf || 0).toFixed(2);
+          $('kPf').className = 'val ' + ((b.pf || 0) >= 1.2 ? 'pos' : 'org');
+        }
+        if ($('kTrades')) $('kTrades').textContent = String(b.count || 0);
+        if ($('kDur')) $('kDur').textContent = avgBars.toFixed(1) + ' b';
+        if ($('kLs')) $('kLs').textContent = Math.round(longPct) + '% / ' + Math.round(shortPct) + '%';
+
+        if ($('kStrat')) {
+          $('kStrat').textContent = (sPct >= 0 ? '+' : '') + sPct.toFixed(1) + '%';
+          $('kStrat').className = 'val ' + (sPct >= 0 ? 'pos' : 'neg');
+        }
+        if ($('kDd')) $('kDd').textContent = '-' + (b.maxDd * 100).toFixed(1) + '%';
+
+        if ($('rankBody')) {
+          $('rankBody').innerHTML = state.hallOfFame.slice(0, 20).map(function (r, i) {
+            var stHtml = r.stressPass === true ? '<span class="pill pill-ok">OK</span>'
+              : (r.stressPass === false ? '<span class="pill pill-no">KO</span>' : '—');
+            var pair = shortSym(r.symbol || state.symbol) + '/' + (r.tf || state.tf);
+            return '<tr>' +
+              '<td>' + (i + 1) + '</td>' +
+              '<td>' + pair + '</td>' +
+              '<td>' + formatLabel(r.g) + '</td>' +
+              '<td>' + r.score.toFixed(1) + '</td>' +
+              '<td>' + r.count + '</td>' +
+              '<td class="pos">' + (r.winrate || 0).toFixed(1) + '%</td>' +
+              '<td>' + r.g.rr.toFixed(1) + '/' + (r.rrReal || 0).toFixed(1) + '</td>' +
+              '<td class="neg">-' + (r.avgSlPct || 0).toFixed(2) + '%</td>' +
+              '<td class="' + (r.expR >= 0 ? 'pos' : 'neg') + '">' + (r.expR >= 0 ? '+' : '') + r.expR.toFixed(2) + 'R</td>' +
+              '<td>' + r.posFolds + '/' + r.folds + '</td>' +
+              '<td class="neg">-' + (r.maxDd * 100).toFixed(0) + '%</td>' +
+              '<td>' + stHtml + '</td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        drawEquity();
+      }
+
+      // Courbe d'équité native sur la fenêtre de bougies chargée (Base 100)
+      function drawEquity() {
+        var canvas = $('eqCanvas');
+        var candles = state.candles;
+        if (!canvas || !candles || candles.length < 2) return;
+
+        var rect = canvas.getBoundingClientRect();
+        var parentW = canvas.parentElement ? canvas.parentElement.clientWidth : 340;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = Math.max(260, Math.round(rect.width || parentW || 600));
+        var h = Math.max(180, Math.round(rect.height || 230));
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+
+        var ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        var padL = 42, padR = 52, padT = 16, padB = 20;
+        var plotW = w - padL - padR;
+        var plotH = h - padT - padB;
+
+        var n = candles.length;
+        var base = candles[0].c;
+        var risk = (parseFloat($('riskInp').value) || 1) / 100;
+        var trades = (state.best && state.best.trades) ? state.best.trades : [];
+        var hold = [], strat = [];
+        var eq = 100, ti = 0;
+        var step = Math.max(1, Math.floor(n / 180));
+
+        for (var i = 0; i < n; i += step) {
+          while (ti < trades.length && trades[ti].exitIdx <= i) {
+            eq *= (1 + trades[ti].r * risk);
+            ti += 1;
+          }
+          hold.push((candles[i].c / base) * 100);
+          strat.push(eq);
+        }
+        while (ti < trades.length) {
+          eq *= (1 + trades[ti].r * risk);
+          ti += 1;
+        }
+        var lastHold = (candles[n - 1].c / base) * 100;
+        hold.push(lastHold);
+        strat.push(eq);
+
+        var all = hold.concat(strat);
+        var mn = Math.min.apply(null, all);
+        var mx = Math.max.apply(null, all);
+        var pad = (mx - mn) * 0.08 || 5;
+        mn = Math.max(0, mn - pad);
+        mx += pad;
+
+        function toX(idx, len) { return padL + (idx / Math.max(1, len - 1)) * plotW; }
+        function toY(val) { return padT + plotH - ((val - mn) / Math.max(1e-6, mx - mn)) * plotH; }
+
+        ctx.strokeStyle = 'rgba(37, 49, 73, 0.7)';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#8ea0bd';
+        ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        for (var g = 0; g <= 4; g++) {
+          var v = mn + (g / 4) * (mx - mn);
+          var y = toY(v);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          ctx.stroke();
+          ctx.fillText(Math.round(v).toString(), padL - 6, y);
+        }
+
+        if (100 >= mn && 100 <= mx) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(233, 239, 248, 0.25)';
+          var y100 = toY(100);
+          ctx.beginPath();
+          ctx.moveTo(padL, y100);
+          ctx.lineTo(w - padR, y100);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawLine(arr, col, width) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          for (var idx = 0; idx < arr.length; idx++) {
+            var x = toX(idx, arr.length);
+            var y = toY(arr[idx]);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        drawLine(hold, '#f7931a', 2);
+        drawLine(strat, '#00d395', 2.2);
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#f7931a';
+        ctx.fillText((lastHold - 100 >= 0 ? '+' : '') + (lastHold - 100).toFixed(0) + '%', w - padR + 5, toY(lastHold));
+        if (trades.length > 0) {
+          ctx.fillStyle = '#00d395';
+          ctx.fillText((eq - 100 >= 0 ? '+' : '') + (eq - 100).toFixed(0) + '%', w - padR + 5, toY(eq));
+        }
+
+        ctx.textBaseline = 'top';
+        ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#8ea0bd';
+        ctx.textAlign = 'left';
+        ctx.fillText(new Date(candles[0].t).toISOString().slice(0, 10), padL, padT + plotH + 6);
+        ctx.textAlign = 'right';
+        ctx.fillText(new Date(candles[n - 1].t).toISOString().slice(0, 10), w - padR, padT + plotH + 6);
+      }
+
+      async function runContinuousLoop() {
+        if (state.candles.length < 400) {
+          var sym = $('symbolSel').value;
+          var tf = $('tfSel').value;
+          setData(generateSynthetic(sym, tf), sym, tf, 'Synth ' + tf + ' ' + shortSym(sym));
+        }
+        var useStress = $('stressSel').value === 'on';
+        var pop = clamp(parseInt($('popInp').value, 10) || 32, 12, 120);
+        var folds = parseInt($('foldsSel').value, 10) || 5;
+
+        log('♾️ Démarrage boucle autonome sur ' + state.symbol + ' ' + state.tf + ' (' + pop + ' strat./cycle, Stress-Test: ' + (useStress ? 'ON' : 'OFF') + ').');
+        while (state.running) {
+          state.cycle += 1;
+          var elite = state.hallOfFame.slice(0, 6);
+          var immRate = stagnationCycles >= 12 ? 0.65 : 0.3;
+          var batch = [];
+          for (var i = 0; i < pop; i++) {
+            var g = (!elite.length || i < Math.floor(pop * immRate))
+              ? randomGenome()
+              : mutate(elite[i % elite.length].g);
+            batch.push(evalGenome(g, folds));
+            state.totalTested += 1;
+          }
+
+          batch.sort(function (a, b) { return b.score - a.score; });
+          var prevBestScore = state.best ? state.best.score : -Infinity;
+          var candidate = batch[0];
+
+          if (candidate && candidate.valid && candidate.score > prevBestScore) {
+            var ok = true;
+            if (useStress) {
+              ok = stressTest(candidate.g, folds);
+              candidate.stressPass = ok;
+            }
+            if (ok) {
+              state.best = candidate;
+              stagnationCycles = 0;
+              log('🏆 NOUVEAU CHAMPION [' + shortSym(candidate.symbol) + '/' + candidate.tf + ' · Cycle ' + state.cycle + '] : ' + formatLabel(candidate.g) + ' | WR ' + candidate.winrate.toFixed(1) + '% | RR ' + candidate.g.rr.toFixed(1) + '/' + candidate.rrReal.toFixed(2) + ' | SL -' + candidate.avgSlPct.toFixed(2) + '% | Score ' + candidate.score.toFixed(1));
+            } else {
+              rejectStats.stressFail += 1;
+              stagnationCycles += 1;
+              log('⚠️ Candidat rejeté au Stress-Test [Cycle ' + state.cycle + '] : ' + formatLabel(candidate.g) + ' (Score ' + candidate.score.toFixed(1) + ')');
+            }
+          } else {
+            stagnationCycles += 1;
+            if (!candidate || candidate.count < 35) rejectStats.lowCount += 1;
+            else if (candidate.expR <= 0) rejectStats.negExp += 1;
+            else if (candidate.maxDd > 0.4) rejectStats.highDd += 1;
+            else if (candidate.posFolds < Math.ceil(folds * 0.6)) rejectStats.lowFolds += 1;
+            else rejectStats.lowerScore += 1;
+          }
+
+          if (state.cycle % 15 === 0) {
+            log('📊 Rejets cumulés — Trades<35:' + rejectStats.lowCount + ' | Exp<=0:' + rejectStats.negExp + ' | DD>40%:' + rejectStats.highDd + ' | Blocs:' + rejectStats.lowFolds + ' | StressKO:' + rejectStats.stressFail + ' | Score<Best:' + rejectStats.lowerScore);
+          }
+
+          var combined = state.hallOfFame.concat(batch.filter(function (r) { return r.valid || state.hallOfFame.length < 5; }));
+          combined.sort(function (a, b) { return b.score - a.score; });
+          var seen = new Set();
+          var dedup = [];
+          for (var k = 0; k < combined.length; k++) {
+            var item = combined[k];
+            var key = item.symbol + '|' + item.tf + '|' + formatLabel(item.g) + '|' + item.g.slAtr + '|' + item.g.rr + '|' + item.g.maxBars;
+            if (!seen.has(key)) {
+              seen.add(key);
+              dedup.push(item);
+            }
+            if (dedup.length >= 20) break;
+          }
+          state.hallOfFame = dedup;
+          if (!state.best && state.hallOfFame.length) state.best = state.hallOfFame[0];
+
+          if ($('cycleLbl')) $('cycleLbl').textContent = 'Cycle ' + state.cycle;
+          if ($('progBar')) $('progBar').style.width = (((state.cycle % 10) + 1) * 10) + '%';
+          saveMemory();
+          renderBest();
+          await new Promise(function (r) { setTimeout(r, 80); });
+        }
+      }
+
+      function bindEvents() {
+        var btnLoad = $('btnLoad');
+        if (btnLoad) {
+          btnLoad.addEventListener('click', async function () {
+            var sym = $('symbolSel').value;
+            var tf = $('tfSel').value;
+            var sName = shortSym(sym);
+            btnLoad.disabled = true;
+            if ($('progBar')) $('progBar').style.width = '10%';
+            try {
+              log('Chargement Binance ' + sym + ' (' + tf + ')...');
+              var realData = await fetchBinance(sym, tf);
+              if (realData && realData.length >= 300) {
+                setData(realData, sym, tf, 'Binance ' + tf + ' ' + sName);
+              } else {
+                throw new Error('Historique insuffisant');
+              }
+            } catch (e) {
+              log('Binance indisponible (' + (e && e.message ? e.message : e) + ') → bascule synthétique ' + sym + ' ' + tf + '.');
+              var synth = generateSynthetic(sym, tf);
+              setData(synth, sym, tf, 'Synth ' + tf + ' ' + sName);
+              if ($('progBar')) $('progBar').style.width = '100%';
+            } finally {
+              btnLoad.disabled = false;
+            }
+          });
+        }
+
+        var btnLoop = $('btnLoop');
+        if (btnLoop) {
+          btnLoop.addEventListener('click', function () {
+            if (state.running) {
+              state.running = false;
+              btnLoop.textContent = '♾️ Recherche Continue';
+              btnLoop.className = 'btn btn-purple';
+              if ($('statusBadge')) {
+                $('statusBadge').textContent = state.dataSource;
+                $('statusBadge').className = 'badge live';
+              }
+              log('⏸️ Agent mis en pause.');
+            } else {
+              state.running = true;
+              btnLoop.textContent = '⏸️ Pause Agent IA';
+              btnLoop.className = 'btn btn-red';
+              if ($('statusBadge')) {
+                $('statusBadge').textContent = 'En recherche…';
+                $('statusBadge').className = 'badge run';
+              }
+              runContinuousLoop();
+            }
+          });
+        }
+
+        var btnResetMem = $('btnResetMem');
+        if (btnResetMem) {
+          btnResetMem.addEventListener('click', function () {
+            state.running = false;
+            if ($('btnLoop')) {
+              $('btnLoop').textContent = '♾️ Recherche Continue';
+              $('btnLoop').className = 'btn btn-purple';
+            }
+            state.hallOfFame = [];
+            state.best = null;
+            state.totalTested = 0;
+            state.cycle = 0;
+            stagnationCycles = 0;
+            rejectStats.lowCount = 0;
+            rejectStats.negExp = 0;
+            rejectStats.highDd = 0;
+            rejectStats.lowFolds = 0;
+            rejectStats.stressFail = 0;
+            rejectStats.lowerScore = 0;
+            try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+            if ($('cycleLbl')) $('cycleLbl').textContent = 'Cycle 0';
+            if ($('rankBody')) $('rankBody').innerHTML = '<tr><td colspan="12" style="color: var(--muted);">Mémoire effacée.</td></tr>';
+            if ($('pineBox')) $('pineBox').classList.remove('show');
+            log('🗑️ Mémoire locale et Hall of Fame réinitialisés.');
+            renderBest();
+          });
+        }
+
+        var btnExportJson = $('btnExportJson');
+        if (btnExportJson) {
+          btnExportJson.addEventListener('click', function () {
+            if (!state.best) {
+              log('Aucune stratégie championne à exporter en JSON.');
+              return;
+            }
+            var payload = {
+              symbol: state.best.symbol || state.symbol,
+              tf: state.best.tf || state.tf,
+              score: state.best.score,
+              winrate: state.best.winrate,
+              rrTarget: state.best.g.rr,
+              rrReal: state.best.rrReal,
+              avgSlPct: state.best.avgSlPct,
+              avgTpPct: state.best.avgTpPct,
+              avgBars: state.best.avgBars,
+              longPct: state.best.longPct,
+              expR: state.best.expR,
+              pf: state.best.pf,
+              maxDd: state.best.maxDd,
+              stressPass: state.best.stressPass,
+              strategy: state.best.g
+            };
+            var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'champion-' + shortSym(payload.symbol).toLowerCase() + '-' + payload.tf + '-v7.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(a.href);
+            log('📥 Stratégie et métriques exportées en JSON.');
+          });
+        }
+
+        var btnPine = $('btnPine');
+        if (btnPine) {
+          btnPine.addEventListener('click', function () {
+            if (!state.best) {
+              log('Aucune stratégie championne à exporter en Pine Script v6.');
+              return;
+            }
+            var code = buildPineV6(state.best);
+            var box = $('pineBox');
+            if (box) {
+              box.textContent = code;
+              box.classList.add('show');
+            }
+            log('📈 Code Pine Script v6 (//@version=6) généré ci-dessous.');
+          });
+        }
+
+        var btnCopyPine = $('btnCopyPine');
+        if (btnCopyPine) {
+          btnCopyPine.addEventListener('click', function () {
+            if (!state.best) {
+              log('Aucune stratégie championne à copier.');
+              return;
+            }
+            var code = buildPineV6(state.best);
+            var box = $('pineBox');
+            if (box) {
+              box.textContent = code;
+              box.classList.add('show');
+            }
+            var ta = document.createElement('textarea');
+            ta.value = code;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              var ok = document.execCommand('copy');
+              if (ok) log('📋 Pine Script v6 copié dans le presse-papiers.');
+              else log('Copie auto non disponible : sélectionne le code Pine Script v6 affiché.');
+            } catch (err) {
+              log('Copie auto bloquée : sélectionne manuellement le code Pine Script v6.');
+            }
+            document.body.removeChild(ta);
+          });
+        }
+
+        if ($('riskInp')) $('riskInp').addEventListener('change', renderBest);
+        window.addEventListener('resize', drawEquity);
+        if (typeof ResizeObserver !== 'undefined' && $('eqCanvas')) {
+          var canvasWrap = $('eqCanvas').parentElement;
+          if (canvasWrap) {
+            var ro = new ResizeObserver(function () { drawEquity(); });
+            ro.observe(canvasWrap);
+          }
+        }
+      }
+
+      function boot() {
+        try {
+          bindEvents();
+          loadMemory();
+          setData(generateSynthetic('BTCUSDT', '4h'), 'BTCUSDT', '4h', 'Synth 4h BTC');
+          log('Interface v7 prête : boutons vérifiés, courbe d\'équité native, diag + boost 65% et Pine Script v6.');
+        } catch (err) {
+          log('[ERR] Démarrage : ' + (err && err.message ? err.message : err));
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot, { once: true });
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>

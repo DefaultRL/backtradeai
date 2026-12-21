@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>tradebackAI v8 — Scalping/Intraday (≤2h) · Winrate &amp; Pine v6</title>
+<title>tradebackAI v10 — Agent IA + Scalping HugoWebX + Day Trend SMA (Pine v6)</title>
 <style>
   :root {
     --bg: #0a0d12;
@@ -113,15 +113,48 @@
   .pine-box.show { display: block; }
   .tf-warn { display: none; margin-top: 8px; font-size: 11px; color: var(--orange); background: rgba(247,147,26,.1); border: 1px solid rgba(247,147,26,.35); border-radius: 8px; padding: 7px 10px; }
   .tf-warn.show { display: block; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tab-btn {
+    flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--elev); color: var(--muted); font-size: 13px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #3b82f6, #6d4aff); color: #fff; border-color: transparent;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .chk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  @media (max-width: 680px) { .chk-grid { grid-template-columns: 1fr 1fr; } }
+  .chk {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text);
+    background: var(--elev); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+    cursor: pointer; margin: 0;
+  }
+  .chk input { width: 16px; height: 16px; accent-color: var(--green); }
+  .info-note {
+    font-size: 11px; color: var(--muted); background: rgba(76,141,255,.08);
+    border: 1px solid rgba(76,141,255,.25); border-radius: 10px; padding: 9px 11px; line-height: 1.45;
+  }
+
 </style>
 </head>
 <body>
 <header>
-  <div class="title">tradebackAI <span class="badge">v8.0 · Scalping ≤2h &amp; Pine v6</span></div>
+  <div class="title">tradebackAI <span class="badge">v10.0 · Multi-Stratégie &amp; Pine v6</span></div>
   <div id="statusBadge" class="badge">Prêt</div>
 </header>
 
 <main>
+
+  <div class="tabs">
+    <button type="button" id="tabBtnAgent" class="tab-btn active">🤖 Agent IA (5 Familles)</button>
+    <button type="button" id="tabBtnScalp" class="tab-btn">⚡ Scalping (HugoWebX 5m)</button>
+    <button type="button" id="tabBtnDay" class="tab-btn">📅 Day Trend SMA</button>
+  </div>
+
+  <div id="tabPanelAgent" class="tab-panel active">
   <section class="card">
     <div class="card-title">
       <span>5 Familles d'indicateurs orthogonaux (1 max par famille)</span>
@@ -271,6 +304,216 @@
       </table>
     </div>
   </section>
+
+  </div><!-- /tabPanelAgent -->
+
+  <div id="tabPanelScalp" class="tab-panel">
+    <section class="card">
+      <div class="card-title">
+        <span>Stratégie TradingView : Scalp 5m Crypto (© HugoWebX)</span>
+        <span class="badge live">Pine v5 → Testé sur données réelles</span>
+      </div>
+      <div class="info-note">
+        <strong>Architecture d'origine :</strong> Filtre directeur <strong>SuperTrend 15m (ATR 10, factor 3.0)</strong> avec distance max <code>1.5%</code> (<code>0.5%</code> pour l'entrée au contact <code>Long1/Short1</code>, <code>0.2%</code> pour le rechargement <code>AddLong/AddShort</code>). Signaux d'entrée optionnels : <strong>Donchian 20 (1m)</strong>, <strong>WaveTrend (10,21,4)</strong>, <strong>RSI 14 (low&lt;30 / high&gt;75)</strong>, <strong>SuperTrend 5m</strong>, <strong>StochRSI 3m (14,14,3,3)</strong>, <strong>Bollinger 5m (20, 1.8)</strong>. Sorties par <strong>TP % / SL %</strong> fixes et option <strong>SL sur retournement SuperTrend 15m</strong>.
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>1. Paramètres manuels &amp; Données réelles (Binance)</span>
+        <span id="scDataLbl">0 bougies</span>
+      </div>
+      <div class="grid-4">
+        <div>
+          <label>Timeframe d'exécution</label>
+          <select id="scTfSel">
+            <option value="1m">1m (recommandé TV)</option>
+            <option value="3m">3m (recommandé TV)</option>
+            <option value="5m" selected>5m (Scalp 5m Crypto)</option>
+          </select>
+        </div>
+        <div>
+          <label>TP % (0.5 – 1.0)</label>
+          <input id="scTpInp" type="number" step="0.1" min="0.2" max="5" value="1.0" />
+        </div>
+        <div>
+          <label>SL % (0.3 – 3.0)</label>
+          <input id="scSlInp" type="number" step="0.1" min="0.2" max="5" value="1.0" />
+        </div>
+        <div>
+          <label>Frais A/R (%)</label>
+          <input id="scFeeInp" type="number" step="0.02" min="0" max="0.5" value="0.08" />
+        </div>
+      </div>
+      <div class="chk-grid">
+        <label class="chk"><input type="checkbox" id="scUseSt15" checked /> SuperTrend 15m (filtre)</label>
+        <label class="chk"><input type="checkbox" id="scSlSt15" /> SL retournement ST 15m</label>
+        <label class="chk"><input type="checkbox" id="scUseDc" checked /> Donchian 20 (1m/TF)</label>
+        <label class="chk"><input type="checkbox" id="scUseWt" /> WaveTrend (10,21)</label>
+        <label class="chk"><input type="checkbox" id="scUseRsi" /> RSI 14 (low&lt;30/high&gt;75)</label>
+        <label class="chk"><input type="checkbox" id="scUseSt5" /> SuperTrend 5m</label>
+        <label class="chk"><input type="checkbox" id="scUseStoch" /> StochRSI 3m (20/80)</label>
+        <label class="chk"><input type="checkbox" id="scUseBoll" /> Bollinger 5m (20, 1.8)</label>
+        <label class="chk"><input type="checkbox" id="scAddOrder" checked /> AddOrder test ST (0.2%)</label>
+      </div>
+      <div class="grid-3" style="margin-top:10px;">
+        <button type="button" id="btnScLoad" class="btn btn-primary">⏬ Charger BTC Réel (MTF)</button>
+        <button type="button" id="btnScRunOne" class="btn btn-ghost">▶️ Tester ces réglages</button>
+        <button type="button" id="btnScOptimize" class="btn btn-purple">🤖 Agent : Tester tout</button>
+      </div>
+      <div class="progress"><div id="scProgBar" class="bar"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>2. Résultat actif / Meilleure combinaison trouvée</span>
+        <span id="scBestBadge" class="pill pill-no">—</span>
+      </div>
+      <div id="scBestDesc" style="font-size:12px;font-weight:700;margin-bottom:10px;">Clique sur « Charger BTC Réel (MTF) » puis « Tester ces réglages » ou « Agent : Tester tout ».</div>
+      <div class="grid-4">
+        <div class="kpi"><div class="lbl">Winrate</div><div id="scKWr" class="val pos">—</div></div>
+        <div class="kpi"><div class="lbl">Profit Factor</div><div id="scKPf" class="val">—</div></div>
+        <div class="kpi"><div class="lbl">Perf. Nette (%)</div><div id="scKRet" class="val">—</div></div>
+        <div class="kpi"><div class="lbl">Max Drawdown</div><div id="scKDd" class="val neg">—</div></div>
+        <div class="kpi"><div class="lbl">Nb. Trades</div><div id="scKTrades" class="val">—</div></div>
+        <div class="kpi"><div class="lbl">Durée moy. / trade</div><div id="scKDur" class="val">—</div></div>
+        <div class="kpi"><div class="lbl">TP / SL (%)</div><div id="scKTpSl" class="val">—</div></div>
+        <div class="kpi"><div class="lbl">Combos testées</div><div id="scKTested" class="val">0</div></div>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <button type="button" id="btnScPine" class="btn btn-green">📈 Générer Pine v6 (Champion Scalp)</button>
+        <button type="button" id="btnScCopyPine" class="btn btn-ghost">📋 Copier Pine v6</button>
+      </div>
+      <div id="scPineBox" class="pine-box"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>3. Courbe d'équité Scalp 5m (Base 100)</span><span style="font-size:11px;"><span class="pos">— Stratégie</span> · <span class="org">— Hold BTC</span></span></div>
+      <canvas id="scCanvas"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>4. Top 15 Combinaisons de paramètres (Agent Grid Search)</span><span id="scRankLbl">0 testées</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Configuration</th><th>TP/SL</th><th>SL ST15</th><th>Add</th><th>WR</th><th>PF</th><th>Trades</th><th>Durée</th><th>Perf%</th><th>DD</th></tr>
+          </thead>
+          <tbody id="scRankBody"><tr><td colspan="11" style="color:var(--muted);">Lance l'agent pour tester toutes les combinaisons.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div><!-- /tabPanelScalp -->
+
+
+  <div id="tabPanelDay" class="tab-panel">
+    <section class="card">
+      <div class="card-title">
+        <span>Stratégie TradingView : Day Trend SMA</span>
+        <span class="badge live">Pine v5 → Testé sur données réelles</span>
+      </div>
+      <div class="info-note">
+        <strong>Architecture d'origine :</strong> Entrée quotidienne à une heure/minute UTC fixe (défaut <code>13:30 UTC</code>), filtre <code>close &gt; SMA</code> (Long) / <code>close &lt; SMA</code> (Short), filtres week-end (Samedi / Dimanche), sizing basé sur le risque %, sorties par <strong>SL % / TP %</strong> fixes et alertes <code>LONG / SHORT / CLOSE</code>.
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>1. Paramètres manuels &amp; Données réelles (Binance)</span>
+        <span id="dtDataLbl">0 bougies</span>
+      </div>
+      <div class="grid-4">
+        <div>
+          <label>Timeframe</label>
+          <select id="dtTfSel">
+            <option value="5m">5m (exact 13:30 UTC)</option>
+            <option value="15m">15m (exact 13:30 UTC)</option>
+            <option value="1h" selected>1h (fenêtre 13h UTC)</option>
+            <option value="4h">4h (fenêtre 12h UTC)</option>
+          </select>
+        </div>
+        <div>
+          <label>SMA Length</label>
+          <input id="dtSmaInp" type="number" min="10" max="500" step="10" value="200" />
+        </div>
+        <div>
+          <label>Risque / SL (%)</label>
+          <input id="dtRiskInp" type="number" min="0.2" max="10" step="0.1" value="1.0" />
+        </div>
+        <div>
+          <label>Take Profit (%)</label>
+          <input id="dtTpInp" type="number" min="0.5" max="20" step="0.5" value="3.0" />
+        </div>
+        <div>
+          <label>Heure UTC (0–23)</label>
+          <input id="dtHourInp" type="number" min="0" max="23" value="13" />
+        </div>
+        <div>
+          <label>Minute UTC (0–59)</label>
+          <input id="dtMinInp" type="number" min="0" max="59" value="30" />
+        </div>
+        <div>
+          <label>Capital initial ($)</label>
+          <input id="dtCapInp" type="number" min="100" step="500" value="10000" />
+        </div>
+        <div>
+          <label>Frais A/R (%)</label>
+          <input id="dtFeeInp" type="number" min="0" max="0.5" step="0.02" value="0.08" />
+        </div>
+      </div>
+      <div class="chk-grid" style="grid-template-columns:1fr 1fr;">
+        <label class="chk"><input type="checkbox" id="dtAvoidSat" checked /> Ne pas trader le Samedi</label>
+        <label class="chk"><input type="checkbox" id="dtAvoidSun" checked /> Ne pas trader le Dimanche</label>
+      </div>
+      <div class="grid-3" style="margin-top:10px;">
+        <button type="button" id="btnDtLoad" class="btn btn-primary">⏬ Charger BTC Réel</button>
+        <button type="button" id="btnDtRunOne" class="btn btn-ghost">▶️ Tester ces réglages</button>
+        <button type="button" id="btnDtOptimize" class="btn btn-purple">🤖 Agent : Tester tout</button>
+      </div>
+      <div class="progress"><div id="dtProgBar" class="bar"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>2. Résultat actif / Meilleure combinaison Day Trend SMA</span>
+        <span id="dtBestBadge" class="pill pill-no">—</span>
+      </div>
+      <div id="dtBestDesc" style="font-size:12px;font-weight:700;margin-bottom:10px;">Clique sur « Charger BTC Réel » puis « Tester ces réglages » ou « Agent : Tester tout ».</div>
+      <div class="grid-4">
+        <div class="kpi"><div class="lbl">Winrate</div><div id="dtKWr" class="val pos">—</div></div>
+        <div class="kpi"><div class="lbl">Profit Factor</div><div id="dtKPf" class="val">—</div></div>
+        <div class="kpi"><div class="lbl">Perf. Nette (%)</div><div id="dtKRet" class="val">—</div></div>
+        <div class="kpi"><div class="lbl">Max Drawdown</div><div id="dtKDd" class="val neg">—</div></div>
+        <div class="kpi"><div class="lbl">Nb. Trades</div><div id="dtKTrades" class="val">—</div></div>
+        <div class="kpi"><div class="lbl">Heure UTC</div><div id="dtKTime" class="val">—</div></div>
+        <div class="kpi"><div class="lbl">SMA / SL / TP</div><div id="dtKCfg" class="val">—</div></div>
+        <div class="kpi"><div class="lbl">Combos testées</div><div id="dtKTested" class="val">0</div></div>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <button type="button" id="btnDtPine" class="btn btn-green">📈 Générer Pine v6 (Day Trend SMA)</button>
+        <button type="button" id="btnDtCopyPine" class="btn btn-ghost">📋 Copier Pine v6</button>
+      </div>
+      <div id="dtPineBox" class="pine-box"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>3. Courbe d'équité Day Trend SMA (Base 100)</span><span style="font-size:11px;"><span class="pos">— Stratégie</span> · <span class="org">— Hold BTC</span></span></div>
+      <canvas id="dtCanvas"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>4. Top 15 Combinaisons Day Trend SMA (Agent Grid Search)</span><span id="dtRankLbl">0 testées</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>SMA</th><th>UTC</th><th>SL%</th><th>TP%</th><th>Sam/Dim</th><th>WR</th><th>PF</th><th>Trades</th><th>Perf%</th><th>DD</th></tr>
+          </thead>
+          <tbody id="dtRankBody"><tr><td colspan="11" style="color:var(--muted);">Lance l'agent pour tester toutes les combinaisons.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div><!-- /tabPanelDay -->
+
 </main>
 
 <script>
@@ -1209,6 +1452,840 @@
 
     window.addEventListener('resize', drawEquity);
   }
+
+
+  // ================= TAB SWITCHER & HUGOWEBX SCALP 5M ENGINE =================
+  function switchTab(tab) {
+    $('tabBtnAgent').classList.toggle('active', tab === 'agent');
+    $('tabBtnScalp').classList.toggle('active', tab === 'scalp');
+    $('tabBtnDay').classList.toggle('active', tab === 'day');
+    $('tabPanelAgent').classList.toggle('active', tab === 'agent');
+    $('tabPanelScalp').classList.toggle('active', tab === 'scalp');
+    $('tabPanelDay').classList.toggle('active', tab === 'day');
+    if (tab === 'agent') drawEquity();
+    else if (tab === 'scalp') drawScalpEquity();
+    else drawDayEquity();
+  }
+
+  const scState = {
+    candles: [],
+    ind: null,
+    results: [],
+    best: null,
+    tested: 0,
+    optimizing: false
+  };
+
+  function calcSupertrend(candles, factor, atrLen) {
+    const n = candles.length;
+    const st = new Float64Array(n);
+    const dir = new Int8Array(n);
+    let atr = 0, up = 0, dn = 0;
+    for (let i = 0; i < n; i++) {
+      const b = candles[i], prev = i > 0 ? candles[i - 1].c : b.c;
+      const tr = Math.max(b.h - b.l, Math.abs(b.h - prev), Math.abs(b.l - prev));
+      if (i < atrLen) { atr += tr / atrLen; } else { atr = (atr * (atrLen - 1) + tr) / atrLen; }
+      const hl2 = (b.h + b.l) / 2;
+      const upB = hl2 + factor * atr, dnB = hl2 - factor * atr;
+      if (i === 0) { up = upB; dn = dnB; dir[i] = 1; st[i] = up; }
+      else {
+        up = (upB < up || prev > up) ? upB : up;
+        dn = (dnB > dn || prev < dn) ? dnB : dn;
+        if (dir[i - 1] === 1 && b.c < dn) dir[i] = -1;
+        else if (dir[i - 1] === -1 && b.c > up) dir[i] = 1;
+        else dir[i] = dir[i - 1];
+        st[i] = dir[i] < 0 ? dn : up;
+      }
+    }
+    return { st, dir };
+  }
+
+  function precomputeScalp(candles, tfMins) {
+    const n = candles.length;
+    // Build approximate MTF buckets directly from base candles (no lookahead: uses previous closed MTF bar)
+    const buildMtf = (multMin) => {
+      const bucket = [];
+      const idxMap = new Int32Array(n);
+      let curK = -1, curB = null;
+      for (let i = 0; i < n; i++) {
+        const b = candles[i];
+        const k = Math.floor(b.t / (multMin * 60000));
+        if (k !== curK) {
+          if (curB) bucket.push(curB);
+          curK = k;
+          curB = { t: k * multMin * 60000, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v };
+        } else {
+          if (b.h > curB.h) curB.h = b.h;
+          if (b.l < curB.l) curB.l = b.l;
+          curB.c = b.c; curB.v += b.v;
+        }
+        idxMap[i] = Math.max(0, bucket.length - 1);
+      }
+      if (curB) bucket.push(curB);
+      return { bucket, idxMap };
+    };
+
+    const m15 = buildMtf(15);
+    const st15M = calcSupertrend(m15.bucket, 3, 10);
+    const st15 = new Float64Array(n), dir15 = new Int8Array(n);
+    for (let i = 0; i < n; i++) {
+      const bi = m15.idxMap[i];
+      st15[i] = st15M.st[bi] || candles[i].c;
+      dir15[i] = st15M.dir[bi] || 1;
+    }
+
+    const m5 = buildMtf(5);
+    const st5M = calcSupertrend(m5.bucket, 3, 10);
+    const dir5 = new Int8Array(n);
+    for (let i = 0; i < n; i++) dir5[i] = st5M.dir[m5.idxMap[i]] || 1;
+
+    // Donchian 20
+    const upBound = new Float64Array(n), dnBound = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      let hh = -Infinity, ll = Infinity;
+      for (let j = Math.max(0, i - 19); j <= i; j++) {
+        if (candles[j].h > hh) hh = candles[j].h;
+        if (candles[j].l < ll) ll = candles[j].l;
+      }
+      upBound[i] = hh; dnBound[i] = ll;
+    }
+
+    // WaveTrend (10, 21, 4)
+    const wt1 = new Float64Array(n), wt2 = new Float64Array(n);
+    const k10 = 2 / 11, k21 = 2 / 22;
+    let esa = 0, d = 0, tci = 0;
+    for (let i = 0; i < n; i++) {
+      const ap = (candles[i].h + candles[i].l + candles[i].c) / 3;
+      esa = i === 0 ? ap : ap * k10 + esa * (1 - k10);
+      d = i === 0 ? 1e-6 : Math.abs(ap - esa) * k10 + d * (1 - k10);
+      const ci = (ap - esa) / (0.015 * Math.max(d, 1e-6));
+      tci = i === 0 ? ci : ci * k21 + tci * (1 - k21);
+      wt1[i] = tci;
+      let s = 0, cnt = 0;
+      for (let j = Math.max(0, i - 3); j <= i; j++) { s += wt1[j]; cnt++; }
+      wt2[i] = s / cnt;
+    }
+
+    // RSI 14 on low & high (as in HugoWebX script) + close for StochRSI
+    const calcRsiSeries = (key) => {
+      const out = new Float64Array(n);
+      let ag = 0, al = 0;
+      for (let i = 0; i < n; i++) {
+        const cur = candles[i][key], prev = i > 0 ? candles[i - 1][key] : cur;
+        const ch = cur - prev, g = ch > 0 ? ch : 0, l = ch < 0 ? -ch : 0;
+        if (i < 14) { ag += g / 14; al += l / 14; } else { ag = (ag * 13 + g) / 14; al = (al * 13 + l) / 14; }
+        out[i] = 100 - 100 / (1 + (al === 0 ? 100 : ag / al));
+      }
+      return out;
+    };
+    const rsiLow = calcRsiSeries('l');
+    const rsiHigh = calcRsiSeries('h');
+    const rsiClose = calcRsiSeries('c');
+
+    // StochRSI (14, 14, 3)
+    const stochK = new Float64Array(n);
+    const rawK = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      let lo = Infinity, hi = -Infinity;
+      for (let j = Math.max(0, i - 13); j <= i; j++) {
+        if (rsiClose[j] < lo) lo = rsiClose[j];
+        if (rsiClose[j] > hi) hi = rsiClose[j];
+      }
+      rawK[i] = (hi - lo) > 0 ? ((rsiClose[i] - lo) / (hi - lo)) * 100 : 50;
+      let s = 0, cnt = 0;
+      for (let j = Math.max(0, i - 2); j <= i; j++) { s += rawK[j]; cnt++; }
+      stochK[i] = s / cnt;
+    }
+
+    // Bollinger Bands (20, 1.8)
+    const bbUp = new Float64Array(n), bbLo = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      let sum = 0, cnt = 0;
+      for (let j = Math.max(0, i - 19); j <= i; j++) { sum += candles[j].c; cnt++; }
+      const mean = sum / cnt;
+      let sq = 0;
+      for (let j = Math.max(0, i - 19); j <= i; j++) sq += Math.pow(candles[j].c - mean, 2);
+      const sd = Math.sqrt(sq / cnt);
+      bbUp[i] = mean + 1.8 * sd;
+      bbLo[i] = mean - 1.8 * sd;
+    }
+
+    return { st15, dir15, dir5, upBound, dnBound, wt1, wt2, rsiLow, rsiHigh, stochK, bbUp, bbLo, tfMins };
+  }
+
+  function backtestScalp(cfg) {
+    const candles = scState.candles, ind = scState.ind;
+    const n = candles.length;
+    if (n < 60 || !ind) return null;
+    const fee = (cfg.feePct || 0.08) / 100;
+    const dist = 0.015;
+    let eq = 100, peak = 100, maxDd = 0;
+    let pos = 0, entry = 0, entryIdx = 0, adds = 0;
+    let wins = 0, losses = 0, gw = 0, gl = 0, sumHold = 0;
+    const trades = [];
+
+    for (let i = 30; i < n; i++) {
+      const b = candles[i];
+      const d15 = ind.dir15[i], st15 = ind.st15[i];
+      const nearLong = (b.c - st15) / st15 < dist;
+      const nearShort = (st15 - b.c) / st15 < dist;
+
+      // Exits first
+      if (pos !== 0) {
+        const tpP = pos === 1 ? entry * (1 + cfg.tp / 100) : entry * (1 - cfg.tp / 100);
+        const slP = pos === 1 ? entry * (1 - cfg.sl / 100) : entry * (1 + cfg.sl / 100);
+        let exitP = 0;
+        if (pos === 1) {
+          if (b.h >= tpP) exitP = tpP;
+          else if (b.l <= slP) exitP = slP;
+          else if (cfg.slSt15 && d15 > 0) exitP = b.c;
+        } else {
+          if (b.l <= tpP) exitP = tpP;
+          else if (b.h >= slP) exitP = slP;
+          else if (cfg.slSt15 && d15 < 0) exitP = b.c;
+        }
+        if (exitP > 0) {
+          const ret = pos === 1 ? (exitP - entry) / entry : (entry - exitP) / entry;
+          const net = ret - fee;
+          const mult = adds > 0 ? 1.5 : 1.0;
+          eq *= Math.max(0.05, 1 + net * mult * 0.5);
+          if (eq > peak) peak = eq;
+          maxDd = Math.max(maxDd, (peak - eq) / peak);
+          if (net > 0) { wins++; gw += net; } else { losses++; gl += Math.abs(net); }
+          const hold = Math.max(1, i - entryIdx);
+          sumHold += hold;
+          trades.push({ exitIdx: i, eq, net });
+          pos = 0; adds = 0;
+          continue;
+        }
+        // Optional AddOrder when price retests SuperTrend 15m (0.2%)
+        if (cfg.addOrder && adds === 0 && cfg.useSt15) {
+          if (pos === 1 && d15 < 0 && (b.l - st15) / st15 < 0.002) {
+            entry = (entry + b.c) / 2; adds = 1;
+          } else if (pos === -1 && d15 > 0 && (st15 - b.h) / st15 < 0.002) {
+            entry = (entry + b.c) / 2; adds = 1;
+          }
+        }
+        continue;
+      }
+
+      if (!cfg.useSt15) continue;
+
+      let sig = 0;
+      if (cfg.useWt) {
+        if (d15 < 0 && ind.wt1[i - 1] <= ind.wt2[i - 1] && ind.wt1[i] > ind.wt2[i] && ind.wt1[i] < -25 && nearLong) sig = 1;
+        else if (d15 > 0 && ind.wt1[i - 1] >= ind.wt2[i - 1] && ind.wt1[i] < ind.wt2[i] && ind.wt1[i] > 25 && nearShort) sig = -1;
+      }
+      if (sig === 0 && cfg.useDc) {
+        if (d15 < 0 && nearLong && b.h >= ind.upBound[i - 1]) sig = 1;
+        else if (d15 > 0 && nearShort && b.l <= ind.dnBound[i - 1]) sig = -1;
+      }
+      if (sig === 0 && cfg.useRsi) {
+        if (d15 < 0 && ind.rsiLow[i] < 30 && nearLong) sig = 1;
+        else if (d15 > 0 && ind.rsiHigh[i] > 75 && nearShort) sig = -1;
+      }
+      if (sig === 0 && cfg.useSt5) {
+        if (d15 < 0 && ind.dir5[i] > 0 && nearLong) sig = 1;
+        else if (d15 > 0 && ind.dir5[i] < 0 && nearShort) sig = -1;
+      }
+      if (sig === 0 && cfg.useStoch) {
+        if (d15 < 0 && ind.stochK[i - 1] <= 20 && ind.stochK[i] > 20 && nearLong) sig = 1;
+        else if (d15 > 0 && ind.stochK[i - 1] >= 80 && ind.stochK[i] < 80 && nearShort) sig = -1;
+      }
+      if (sig === 0 && cfg.useBoll) {
+        if (d15 < 0 && (b.l - st15) / st15 < dist && b.l <= ind.bbLo[i]) sig = 1;
+        else if (d15 > 0 && (st15 - b.h) / st15 < dist && b.h >= ind.bbUp[i]) sig = -1;
+      }
+      // Entry when price test SuperTrend 15m (0.5%)
+      if (sig === 0) {
+        if (d15 < 0 && (b.c - st15) / st15 < 0.005) sig = 1;
+        else if (d15 > 0 && (st15 - b.c) / st15 < 0.005) sig = -1;
+      }
+
+      if (sig !== 0) { pos = sig; entry = b.c; entryIdx = i; adds = 0; }
+    }
+
+    const count = wins + losses;
+    const wr = count ? (wins / count) * 100 : 0;
+    const pf = gl > 0 ? Math.min(gw / gl, 5.0) : (gw > 0 ? 5.0 : 0);
+    const retPct = eq - 100;
+    const avgMin = count ? Math.round((sumHold / count) * ind.tfMins) : 0;
+    const score = count >= 15 ? (retPct * 0.6 + (pf - 1) * 25 + (wr - 50) * 0.8 - maxDd * 80) : -999;
+    return { cfg, count, wr, pf, retPct, maxDd, avgMin, trades, score };
+  }
+
+  function cfgLabel(c) {
+    const parts = [];
+    if (c.useDc) parts.push('DC');
+    if (c.useWt) parts.push('WT');
+    if (c.useRsi) parts.push('RSI');
+    if (c.useSt5) parts.push('ST5');
+    if (c.useStoch) parts.push('StochRSI');
+    if (c.useBoll) parts.push('BB');
+    return parts.length ? parts.join('+') : 'ST15 seul';
+  }
+
+  function drawScalpEquity() {
+    const canvas = $('scCanvas');
+    if (!canvas || !scState.candles.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(280, Math.round(rect.width || 680));
+    const h = Math.max(220, Math.round(rect.height || 260));
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 50, padR = 16, padT = 16, padB = 26;
+    const cw = w - padL - padR, ch = h - padT - padB;
+    const n = scState.candles.length, base = scState.candles[0].c;
+    const tr = (scState.best && scState.best.trades) || [];
+    const hold = [], strat = [];
+    let eq = 100, ti = 0;
+    const pts = Math.min(220, n);
+    for (let k = 0; k < pts; k++) {
+      const i = Math.round((k / (pts - 1 || 1)) * (n - 1));
+      while (ti < tr.length && tr[ti].exitIdx <= i) { eq = tr[ti].eq; ti++; }
+      hold.push((scState.candles[i].c / base) * 100);
+      strat.push(eq);
+    }
+    const allV = hold.concat(strat).concat([100]);
+    let mn = Math.min.apply(null, allV), mx = Math.max.apply(null, allV);
+    const p = (mx - mn) * 0.1 || 4; mn -= p; mx += p;
+    const mapY = (v) => padT + ch - ((v - mn) / (mx - mn)) * ch;
+    const mapX = (idx) => padL + (idx / (pts - 1 || 1)) * cw;
+
+    ctx.strokeStyle = 'rgba(142,160,189,0.14)'; ctx.fillStyle = '#8ea0bd';
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let t = 0; t <= 4; t++) {
+      const y = padT + (t / 4) * ch;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillText((mn + (1 - t / 4) * (mx - mn)).toFixed(1), padL - 6, y);
+    }
+    const line = (arr, col, lw) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      arr.forEach((v, idx) => { const x = mapX(idx), y = mapY(v); if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.stroke();
+    };
+    line(hold, '#f7931a', 1.8);
+    line(strat, '#00d395', 2.4);
+  }
+
+  function renderScalp() {
+    const b = scState.best;
+    $('scKTested').textContent = scState.tested.toLocaleString('fr-FR');
+    $('scRankLbl').textContent = scState.results.length + ' retenues';
+    if (!b) { drawScalpEquity(); return; }
+    $('scBestDesc').textContent = cfgLabel(b.cfg) + ' · TP ' + b.cfg.tp + '% / SL ' + b.cfg.sl + '% · SL ST15: ' + (b.cfg.slSt15 ? 'OUI' : 'NON') + ' · AddOrder: ' + (b.cfg.addOrder ? 'OUI' : 'NON');
+    $('scBestBadge').textContent = b.retPct >= 0 ? ('RENTABLE ' + b.retPct.toFixed(1) + '%') : 'NÉGATIF';
+    $('scBestBadge').className = 'pill ' + (b.retPct >= 0 ? 'pill-ok' : 'pill-no');
+    $('scKWr').textContent = b.wr.toFixed(1) + '%';
+    $('scKPf').textContent = b.pf.toFixed(2);
+    $('scKRet').textContent = (b.retPct >= 0 ? '+' : '') + b.retPct.toFixed(1) + '%';
+    $('scKRet').className = 'val ' + (b.retPct >= 0 ? 'pos' : 'neg');
+    $('scKDd').textContent = '-' + (b.maxDd * 100).toFixed(1) + '%';
+    $('scKTrades').textContent = b.count;
+    $('scKDur').textContent = b.avgMin + ' min';
+    $('scKTpSl').textContent = b.cfg.tp + '% / ' + b.cfg.sl + '%';
+
+    $('scRankBody').innerHTML = scState.results.slice(0, 15).map((r, i) => (
+      '<tr><td>' + (i + 1) + '</td><td>' + cfgLabel(r.cfg) + '</td><td>' + r.cfg.tp + '/' + r.cfg.sl + '</td>' +
+      '<td>' + (r.cfg.slSt15 ? 'OUI' : 'NON') + '</td><td>' + (r.cfg.addOrder ? 'OUI' : 'NON') + '</td>' +
+      '<td class="' + (r.wr >= 55 ? 'pos' : 'org') + '">' + r.wr.toFixed(1) + '%</td><td>' + r.pf.toFixed(2) + '</td>' +
+      '<td>' + r.count + '</td><td>' + r.avgMin + 'm</td>' +
+      '<td class="' + (r.retPct >= 0 ? 'pos' : 'neg') + '">' + (r.retPct >= 0 ? '+' : '') + r.retPct.toFixed(1) + '%</td>' +
+      '<td class="neg">-' + (r.maxDd * 100).toFixed(1) + '%</td></tr>'
+    )).join('');
+    drawScalpEquity();
+  }
+
+  function buildScalpPineV6(c) {
+    const feeSide = +((c.feePct || 0.08) / 2).toFixed(4);
+    return [
+      '//@version=6',
+      'strategy("Scalp 5m Crypto [v6 Opt]: ' + cfgLabel(c) + '", overlay=true, pyramiding=1, initial_capital=100, default_qty_type=strategy.percent_of_equity, default_qty_value=100, commission_type=strategy.commission.percent, commission_value=' + feeSide + ', slippage=2)',
+      'tpPct = input.float(' + c.tp + ', "TP %", step=0.1)',
+      'slPct = input.float(' + c.sl + ', "SL %", step=0.1)',
+      'slSt15 = input.bool(' + (c.slSt15 ? 'true' : 'false') + ', "SL retournement ST 15m")',
+      'addOrd = input.bool(' + (c.addOrder ? 'true' : 'false') + ', "AddOrder test ST 15m (0.2%)")',
+      'distance = 0.015',
+      '[st, dir] = ta.supertrend(3, 10)',
+      'st15 = request.security(syminfo.tickerid, "15", st)',
+      'dir15 = request.security(syminfo.tickerid, "15", dir)',
+      'dir5 = request.security(syminfo.tickerid, "5", dir)',
+      'upB = ta.highest(high, 20)',
+      'dnB = ta.lowest(low, 20)',
+      'ap = hlc3',
+      'esa = ta.ema(ap, 10)',
+      'd = ta.ema(math.abs(ap - esa), 10)',
+      'wt1 = ta.ema((ap - esa) / (0.015 * d), 21)',
+      'wt2 = ta.sma(wt1, 4)',
+      'rsiL = ta.rsi(low, 14)',
+      'rsiH = ta.rsi(high, 14)',
+      'rsiC = ta.rsi(close, 14)',
+      'k3 = request.security(syminfo.tickerid, "3", ta.sma(ta.stoch(rsiC, rsiC, rsiC, 14), 3))',
+      'basis = ta.sma(close, 20)',
+      'dev = 1.8 * ta.stdev(close, 20)',
+      'up5 = request.security(syminfo.tickerid, "5", basis + dev)',
+      'lo5 = request.security(syminfo.tickerid, "5", basis - dev)',
+      'nearL = (close - st15) / st15 < distance',
+      'nearS = (st15 - close) / st15 < distance',
+      'if ' + (c.useDc ? 'true' : 'false') + ' and dir15 < 0 and nearL',
+      '    strategy.entry("Long", strategy.long, stop=upB + syminfo.mintick)',
+      'if ' + (c.useDc ? 'true' : 'false') + ' and dir15 > 0 and nearS',
+      '    strategy.entry("Short", strategy.short, stop=dnB - syminfo.mintick)',
+      'if ' + (c.useWt ? 'true' : 'false') + ' and dir15 < 0 and ta.crossover(wt1, wt2) and wt1 < -25 and nearL',
+      '    strategy.entry("Long", strategy.long)',
+      'if ' + (c.useWt ? 'true' : 'false') + ' and dir15 > 0 and ta.crossunder(wt1, wt2) and wt1 > 25 and nearS',
+      '    strategy.entry("Short", strategy.short)',
+      'if ' + (c.useRsi ? 'true' : 'false') + ' and dir15 < 0 and rsiL < 30 and nearL',
+      '    strategy.entry("Long", strategy.long)',
+      'if ' + (c.useRsi ? 'true' : 'false') + ' and dir15 > 0 and rsiH > 75 and nearS',
+      '    strategy.entry("Short", strategy.short)',
+      'if ' + (c.useSt5 ? 'true' : 'false') + ' and dir15 < 0 and dir5 > 0 and nearL',
+      '    strategy.entry("Long", strategy.long)',
+      'if ' + (c.useSt5 ? 'true' : 'false') + ' and dir15 > 0 and dir5 < 0 and nearS',
+      '    strategy.entry("Short", strategy.short)',
+      'if ' + (c.useStoch ? 'true' : 'false') + ' and dir15 < 0 and ta.crossover(k3, 20) and nearL',
+      '    strategy.entry("Long", strategy.long)',
+      'if ' + (c.useStoch ? 'true' : 'false') + ' and dir15 > 0 and ta.crossunder(k3, 80) and nearS',
+      '    strategy.entry("Short", strategy.short)',
+      'if ' + (c.useBoll ? 'true' : 'false') + ' and dir15 < 0 and nearL',
+      '    strategy.entry("Long", strategy.long, limit=lo5)',
+      'if ' + (c.useBoll ? 'true' : 'false') + ' and dir15 > 0 and nearS',
+      '    strategy.entry("Short", strategy.short, limit=up5)',
+      'if strategy.position_size > 0',
+      '    strategy.exit("XL", "Long", limit=strategy.position_avg_price * (1 + tpPct / 100), stop=strategy.position_avg_price * (1 - slPct / 100))',
+      '    if slSt15 and dir15 > 0',
+      '        strategy.close("Long")',
+      'if strategy.position_size < 0',
+      '    strategy.exit("XS", "Short", limit=strategy.position_avg_price * (1 - tpPct / 100), stop=strategy.position_avg_price * (1 + slPct / 100))',
+      '    if slSt15 and dir15 < 0',
+      '        strategy.close("Short")'
+    ].join('
+');
+  }
+
+  function readManualScalpCfg() {
+    return {
+      tp: parseFloat($('scTpInp').value) || 1.0,
+      sl: parseFloat($('scSlInp').value) || 1.0,
+      feePct: parseFloat($('scFeeInp').value) || 0.08,
+      useSt15: $('scUseSt15').checked,
+      slSt15: $('scSlSt15').checked,
+      useDc: $('scUseDc').checked,
+      useWt: $('scUseWt').checked,
+      useRsi: $('scUseRsi').checked,
+      useSt5: $('scUseSt5').checked,
+      useStoch: $('scUseStoch').checked,
+      useBoll: $('scUseBoll').checked,
+      addOrder: $('scAddOrder').checked
+    };
+  }
+
+  function bindScalpEvents() {
+    $('tabBtnAgent').addEventListener('click', () => switchTab('agent'));
+    $('tabBtnScalp').addEventListener('click', () => switchTab('scalp'));
+
+    $('btnScLoad').addEventListener('click', async () => {
+      const tf = $('scTfSel').value;
+      const mins = tf === '1m' ? 1 : tf === '3m' ? 3 : 5;
+      $('btnScLoad').disabled = true;
+      try {
+        const data = await fetchBtc(tf);
+        scState.candles = data;
+        scState.ind = precomputeScalp(data, mins);
+        $('scDataLbl').textContent = data.length.toLocaleString('fr-FR') + ' bougies (Binance ' + tf + ')';
+      } catch (_) {
+        const data = generateSynthetic(tf);
+        scState.candles = data;
+        scState.ind = precomputeScalp(data, mins);
+        $('scDataLbl').textContent = data.length.toLocaleString('fr-FR') + ' bougies (Synth ' + tf + ')';
+      } finally {
+        $('btnScLoad').disabled = false;
+        renderScalp();
+      }
+    });
+
+    $('btnScRunOne').addEventListener('click', () => {
+      if (!scState.candles.length) {
+        const tf = $('scTfSel').value;
+        scState.candles = generateSynthetic(tf);
+        scState.ind = precomputeScalp(scState.candles, tf === '1m' ? 1 : tf === '3m' ? 3 : 5);
+        $('scDataLbl').textContent = scState.candles.length.toLocaleString('fr-FR') + ' bougies (Synth ' + tf + ')';
+      }
+      const res = backtestScalp(readManualScalpCfg());
+      if (res) {
+        scState.best = res;
+        scState.tested++;
+        scState.results = [res].concat(scState.results).sort((a, b) => b.score - a.score).slice(0, 15);
+        renderScalp();
+      }
+    });
+
+    $('btnScOptimize').addEventListener('click', async () => {
+      if (scState.optimizing) return;
+      if (!scState.candles.length) {
+        const tf = $('scTfSel').value;
+        scState.candles = generateSynthetic(tf);
+        scState.ind = precomputeScalp(scState.candles, tf === '1m' ? 1 : tf === '3m' ? 3 : 5);
+        $('scDataLbl').textContent = scState.candles.length.toLocaleString('fr-FR') + ' bougies (Synth ' + tf + ')';
+      }
+      scState.optimizing = true;
+      $('btnScOptimize').disabled = true;
+      const feePct = parseFloat($('scFeeInp').value) || 0.08;
+      const entries = [
+        { useDc: true }, { useWt: true }, { useRsi: true }, { useSt5: true }, { useStoch: true }, { useBoll: true },
+        { useDc: true, useWt: true }, { useDc: true, useRsi: true }, { useWt: true, useStoch: true },
+        { useBoll: true, useRsi: true }, { useSt5: true, useDc: true }
+      ];
+      const tpList = [0.5, 0.8, 1.0];
+      const slList = [0.5, 0.8, 1.0];
+      const bools = [false, true];
+      const grid = [];
+      for (const e of entries) {
+        for (const tp of tpList) {
+          for (const sl of slList) {
+            for (const slSt15 of bools) {
+              for (const addOrder of bools) {
+                grid.push({
+                  tp, sl, feePct, useSt15: true, slSt15, addOrder,
+                  useDc: !!e.useDc, useWt: !!e.useWt, useRsi: !!e.useRsi,
+                  useSt5: !!e.useSt5, useStoch: !!e.useStoch, useBoll: !!e.useBoll
+                });
+              }
+            }
+          }
+        }
+      }
+      const all = [];
+      for (let i = 0; i < grid.length; i++) {
+        const res = backtestScalp(grid[i]);
+        if (res) all.push(res);
+        scState.tested++;
+        if (i % 18 === 0 || i === grid.length - 1) {
+          $('scProgBar').style.width = Math.round(((i + 1) / grid.length) * 100) + '%';
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+      all.sort((a, b) => b.score - a.score);
+      scState.results = all.slice(0, 15);
+      scState.best = scState.results[0] || null;
+      scState.optimizing = false;
+      $('btnScOptimize').disabled = false;
+      renderScalp();
+    });
+
+    $('btnScPine').addEventListener('click', () => {
+      if (!scState.best) return;
+      const box = $('scPineBox');
+      box.textContent = buildScalpPineV6(scState.best.cfg);
+      box.classList.add('show');
+    });
+
+    $('btnScCopyPine').addEventListener('click', async () => {
+      if (!scState.best) return;
+      const code = buildScalpPineV6(scState.best.cfg);
+      try { await navigator.clipboard.writeText(code); } catch (_) {
+        const box = $('scPineBox'); box.textContent = code; box.classList.add('show');
+      }
+    });
+  }
+  bindScalpEvents();
+
+
+  // ================= DAY TREND SMA ENGINE =================
+  const dtState = { candles: [], results: [], best: null, tested: 0, optimizing: false };
+
+  function backtestDayTrend(cfg) {
+    const candles = dtState.candles;
+    const n = candles.length;
+    if (n < cfg.smaLen + 10) return null;
+    const fee = (cfg.feePct || 0.08) / 100;
+    const cap0 = cfg.capital || 10000;
+    let eq = cap0, peak = cap0, maxDd = 0;
+    let pos = 0, entry = 0, slP = 0, tpP = 0, qty = 0;
+    let wins = 0, losses = 0, gw = 0, gl = 0;
+    const trades = [];
+    let sum = 0;
+    const sma = new Float64Array(n);
+
+    for (let i = 0; i < n; i++) {
+      sum += candles[i].c;
+      if (i >= cfg.smaLen) sum -= candles[i - cfg.smaLen].c;
+      sma[i] = i >= cfg.smaLen - 1 ? sum / cfg.smaLen : candles[i].c;
+    }
+
+    for (let i = cfg.smaLen; i < n; i++) {
+      const b = candles[i];
+      if (pos !== 0) {
+        let exitP = 0;
+        if (pos === 1) {
+          if (b.l <= slP) exitP = slP;
+          else if (b.h >= tpP) exitP = tpP;
+        } else {
+          if (b.h >= slP) exitP = slP;
+          else if (b.l <= tpP) exitP = tpP;
+        }
+        if (exitP > 0) {
+          const pnl = (pos === 1 ? (exitP - entry) : (entry - exitP)) * qty - (entry * qty * fee);
+          eq = Math.max(10, eq + pnl);
+          if (eq > peak) peak = eq;
+          maxDd = Math.max(maxDd, (peak - eq) / peak);
+          if (pnl > 0) { wins++; gw += pnl; } else { losses++; gl += Math.abs(pnl); }
+          trades.push({ exitIdx: i, eq: (eq / cap0) * 100 });
+          pos = 0;
+          continue;
+        }
+      }
+
+      if (pos === 0) {
+        const dt = new Date(b.t);
+        const h = dt.getUTCHours(), m = dt.getUTCMinutes(), dow = dt.getUTCDay();
+        const isSat = dow === 6 && cfg.avoidSat;
+        const isSun = dow === 0 && cfg.avoidSun;
+        const timeOk = (cfg.tf === '5m' || cfg.tf === '15m') ? (h === cfg.hour && m === cfg.minute) : (h === cfg.hour);
+        if (!isSat && !isSun && timeOk) {
+          const riskAmt = eq * (cfg.riskPct / 100);
+          qty = riskAmt / Math.max(1e-6, b.c * (cfg.riskPct / 100));
+          entry = b.c;
+          if (b.c > sma[i]) {
+            pos = 1;
+            slP = entry * (1 - cfg.riskPct / 100);
+            tpP = entry * (1 + cfg.tpPct / 100);
+          } else if (b.c < sma[i]) {
+            pos = -1;
+            slP = entry * (1 + cfg.riskPct / 100);
+            tpP = entry * (1 - cfg.tpPct / 100);
+          }
+        }
+      }
+    }
+
+    const count = wins + losses;
+    const wr = count ? (wins / count) * 100 : 0;
+    const pf = gl > 0 ? Math.min(gw / gl, 5.0) : (gw > 0 ? 5.0 : 0);
+    const retPct = ((eq - cap0) / cap0) * 100;
+    const score = count >= 8 ? (retPct * 0.5 + (pf - 1) * 22 + (wr - 50) * 0.7 - maxDd * 70) : -999;
+    return { cfg, count, wr, pf, retPct, maxDd, trades, score };
+  }
+
+  function drawDayEquity() {
+    const canvas = $('dtCanvas');
+    if (!canvas || !dtState.candles.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(280, Math.round(rect.width || 680));
+    const h = Math.max(220, Math.round(rect.height || 260));
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 50, padR = 16, padT = 16, padB = 26;
+    const cw = w - padL - padR, ch = h - padT - padB;
+    const n = dtState.candles.length, base = dtState.candles[0].c;
+    const tr = (dtState.best && dtState.best.trades) || [];
+    const hold = [], strat = [];
+    let eq = 100, ti = 0;
+    const pts = Math.min(220, n);
+    for (let k = 0; k < pts; k++) {
+      const i = Math.round((k / (pts - 1 || 1)) * (n - 1));
+      while (ti < tr.length && tr[ti].exitIdx <= i) { eq = tr[ti].eq; ti++; }
+      hold.push((dtState.candles[i].c / base) * 100);
+      strat.push(eq);
+    }
+    const allV = hold.concat(strat).concat([100]);
+    let mn = Math.min.apply(null, allV), mx = Math.max.apply(null, allV);
+    const p = (mx - mn) * 0.1 || 4; mn -= p; mx += p;
+    const mapY = (v) => padT + ch - ((v - mn) / (mx - mn)) * ch;
+    const mapX = (idx) => padL + (idx / (pts - 1 || 1)) * cw;
+
+    ctx.strokeStyle = 'rgba(142,160,189,0.14)'; ctx.fillStyle = '#8ea0bd';
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let t = 0; t <= 4; t++) {
+      const y = padT + (t / 4) * ch;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillText((mn + (1 - t / 4) * (mx - mn)).toFixed(1), padL - 6, y);
+    }
+    const line = (arr, col, lw) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      arr.forEach((v, idx) => { const x = mapX(idx), y = mapY(v); if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.stroke();
+    };
+    line(hold, '#f7931a', 1.8);
+    line(strat, '#00d395', 2.4);
+  }
+
+  function renderDay() {
+    const b = dtState.best;
+    $('dtKTested').textContent = dtState.tested.toLocaleString('fr-FR');
+    $('dtRankLbl').textContent = dtState.results.length + ' retenues';
+    if (!b) { drawDayEquity(); return; }
+    const c = b.cfg;
+    $('dtBestDesc').textContent = 'SMA ' + c.smaLen + ' · ' + String(c.hour).padStart(2, '0') + ':' + String(c.minute).padStart(2, '0') + ' UTC · SL ' + c.riskPct + '% / TP ' + c.tpPct + '% · Sam:' + (c.avoidSat ? 'OFF' : 'ON') + ' Dim:' + (c.avoidSun ? 'OFF' : 'ON');
+    $('dtBestBadge').textContent = b.retPct >= 0 ? ('RENTABLE ' + b.retPct.toFixed(1) + '%') : 'NÉGATIF';
+    $('dtBestBadge').className = 'pill ' + (b.retPct >= 0 ? 'pill-ok' : 'pill-no');
+    $('dtKWr').textContent = b.wr.toFixed(1) + '%';
+    $('dtKPf').textContent = b.pf.toFixed(2);
+    $('dtKRet').textContent = (b.retPct >= 0 ? '+' : '') + b.retPct.toFixed(1) + '%';
+    $('dtKRet').className = 'val ' + (b.retPct >= 0 ? 'pos' : 'neg');
+    $('dtKDd').textContent = '-' + (b.maxDd * 100).toFixed(1) + '%';
+    $('dtKTrades').textContent = b.count;
+    $('dtKTime').textContent = String(c.hour).padStart(2, '0') + ':' + String(c.minute).padStart(2, '0') + ' UTC';
+    $('dtKCfg').textContent = c.smaLen + ' / ' + c.riskPct + '% / ' + c.tpPct + '%';
+
+    $('dtRankBody').innerHTML = dtState.results.slice(0, 15).map((r, i) => (
+      '<tr><td>' + (i + 1) + '</td><td>' + r.cfg.smaLen + '</td>' +
+      '<td>' + String(r.cfg.hour).padStart(2, '0') + ':' + String(r.cfg.minute).padStart(2, '0') + '</td>' +
+      '<td>' + r.cfg.riskPct + '%</td><td>' + r.cfg.tpPct + '%</td>' +
+      '<td>' + (r.cfg.avoidSat ? '1' : '0') + '/' + (r.cfg.avoidSun ? '1' : '0') + '</td>' +
+      '<td class="' + (r.wr >= 50 ? 'pos' : 'org') + '">' + r.wr.toFixed(1) + '%</td><td>' + r.pf.toFixed(2) + '</td>' +
+      '<td>' + r.count + '</td>' +
+      '<td class="' + (r.retPct >= 0 ? 'pos' : 'neg') + '">' + (r.retPct >= 0 ? '+' : '') + r.retPct.toFixed(1) + '%</td>' +
+      '<td class="neg">-' + (r.maxDd * 100).toFixed(1) + '%</td></tr>'
+    )).join('');
+    drawDayEquity();
+  }
+
+  function buildDayPineV6(c) {
+    const feeSide = +((c.feePct || 0.08) / 2).toFixed(4);
+    return [
+      '//@version=6',
+      'strategy("Day Trend SMA [v6 Opt]", overlay=true, initial_capital=' + (c.capital || 10000) + ', commission_type=strategy.commission.percent, commission_value=' + feeSide + ', slippage=2)',
+      'smaLength = input.int(' + c.smaLen + ', "Periode SMA", minval=1)',
+      'riskPct = input.float(' + c.riskPct + ', "Risque / SL %", minval=0.1, step=0.1)',
+      'tpPct = input.float(' + c.tpPct + ', "TP %", minval=0.1, step=0.1)',
+      'avoidSat = input.bool(' + (c.avoidSat ? 'true' : 'false') + ', "Ne pas trader le Samedi")',
+      'avoidSun = input.bool(' + (c.avoidSun ? 'true' : 'false') + ', "Ne pas trader le Dimanche")',
+      'entryHour = input.int(' + c.hour + ', "Heure UTC", minval=0, maxval=23)',
+      'entryMinute = input.int(' + c.minute + ', "Minute UTC", minval=0, maxval=59)',
+      'smaVal = ta.sma(close, smaLength)',
+      'timeOk = (hour(time, "UTC") == entryHour) and (minute(time, "UTC") == entryMinute)',
+      'dayOk = (dayofweek != dayofweek.saturday or not avoidSat) and (dayofweek != dayofweek.sunday or not avoidSun)',
+      'qtyCalc = (strategy.equity * (riskPct / 100.0)) / math.max(syminfo.mintick, close * (riskPct / 100.0))',
+      'if strategy.position_size == 0 and timeOk and dayOk',
+      '    if close > smaVal',
+      '        strategy.entry("Long", strategy.long, qty=qtyCalc)',
+      '        strategy.exit("Exit Long", "Long", limit=close * (1 + tpPct / 100.0), stop=close * (1 - riskPct / 100.0))',
+      '    else if close < smaVal',
+      '        strategy.entry("Short", strategy.short, qty=qtyCalc)',
+      '        strategy.exit("Exit Short", "Short", limit=close * (1 - tpPct / 100.0), stop=close * (1 + riskPct / 100.0))',
+      'plot(smaVal, "SMA", color=color.white, linewidth=2)'
+    ].join('\n');
+  }
+
+  function readManualDayCfg() {
+    return {
+      tf: $('dtTfSel').value,
+      smaLen: parseInt($('dtSmaInp').value, 10) || 200,
+      riskPct: parseFloat($('dtRiskInp').value) || 1.0,
+      tpPct: parseFloat($('dtTpInp').value) || 3.0,
+      hour: parseInt($('dtHourInp').value, 10) || 0,
+      minute: parseInt($('dtMinInp').value, 10) || 0,
+      capital: parseFloat($('dtCapInp').value) || 10000,
+      feePct: parseFloat($('dtFeeInp').value) || 0.08,
+      avoidSat: $('dtAvoidSat').checked,
+      avoidSun: $('dtAvoidSun').checked
+    };
+  }
+
+  function bindDayEvents() {
+    $('tabBtnDay').addEventListener('click', () => switchTab('day'));
+
+    $('btnDtLoad').addEventListener('click', async () => {
+      const tf = $('dtTfSel').value;
+      $('btnDtLoad').disabled = true;
+      try {
+        const data = await fetchBtc(tf);
+        dtState.candles = data;
+        $('dtDataLbl').textContent = data.length.toLocaleString('fr-FR') + ' bougies (Binance ' + tf + ')';
+      } catch (_) {
+        dtState.candles = generateSynthetic(tf);
+        $('dtDataLbl').textContent = dtState.candles.length.toLocaleString('fr-FR') + ' bougies (Synth ' + tf + ')';
+      } finally {
+        $('btnDtLoad').disabled = false;
+        renderDay();
+      }
+    });
+
+    $('btnDtRunOne').addEventListener('click', () => {
+      if (!dtState.candles.length) {
+        const tf = $('dtTfSel').value;
+        dtState.candles = generateSynthetic(tf);
+        $('dtDataLbl').textContent = dtState.candles.length.toLocaleString('fr-FR') + ' bougies (Synth ' + tf + ')';
+      }
+      const res = backtestDayTrend(readManualDayCfg());
+      if (res) {
+        dtState.best = res;
+        dtState.tested++;
+        dtState.results = [res].concat(dtState.results).sort((a, b) => b.score - a.score).slice(0, 15);
+        renderDay();
+      }
+    });
+
+    $('btnDtOptimize').addEventListener('click', async () => {
+      if (dtState.optimizing) return;
+      if (!dtState.candles.length) {
+        const tf = $('dtTfSel').value;
+        dtState.candles = generateSynthetic(tf);
+        $('dtDataLbl').textContent = dtState.candles.length.toLocaleString('fr-FR') + ' bougies (Synth ' + tf + ')';
+      }
+      dtState.optimizing = true;
+      $('btnDtOptimize').disabled = true;
+      const base = readManualDayCfg();
+      const smas = [50, 100, 200];
+      const hours = [0, 8, 12, 13, 14, 15, 20];
+      const risks = [0.5, 1.0, 1.5];
+      const tps = [1.5, 3.0, 5.0];
+      const wkEnds = [[true, true], [false, false]];
+      const grid = [];
+      for (const smaLen of smas) {
+        for (const hour of hours) {
+          for (const riskPct of risks) {
+            for (const tpPct of tps) {
+              for (const [avoidSat, avoidSun] of wkEnds) {
+                grid.push({ ...base, smaLen, hour, minute: base.minute, riskPct, tpPct, avoidSat, avoidSun });
+              }
+            }
+          }
+        }
+      }
+      const all = [];
+      for (let i = 0; i < grid.length; i++) {
+        const res = backtestDayTrend(grid[i]);
+        if (res) all.push(res);
+        dtState.tested++;
+        if (i % 24 === 0 || i === grid.length - 1) {
+          $('dtProgBar').style.width = Math.round(((i + 1) / grid.length) * 100) + '%';
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+      all.sort((a, b) => b.score - a.score);
+      dtState.results = all.slice(0, 15);
+      dtState.best = dtState.results[0] || null;
+      dtState.optimizing = false;
+      $('btnDtOptimize').disabled = false;
+      renderDay();
+    });
+
+    $('btnDtPine').addEventListener('click', () => {
+      if (!dtState.best) return;
+      const box = $('dtPineBox');
+      box.textContent = buildDayPineV6(dtState.best.cfg);
+      box.classList.add('show');
+    });
+
+    $('btnDtCopyPine').addEventListener('click', async () => {
+      if (!dtState.best) return;
+      const code = buildDayPineV6(dtState.best.cfg);
+      try { await navigator.clipboard.writeText(code); } catch (_) {
+        const box = $('dtPineBox'); box.textContent = code; box.classList.add('show');
+      }
+    });
+  }
+  bindDayEvents();
 
   function boot() {
     bindEvents();

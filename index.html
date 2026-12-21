@@ -1863,8 +1863,7 @@
       '    strategy.exit("XS", "Short", limit=strategy.position_avg_price * (1 - tpPct / 100), stop=strategy.position_avg_price * (1 + slPct / 100))',
       '    if slSt15 and dir15 < 0',
       '        strategy.close("Short")'
-    ].join('
-');
+    ].join('\n');
   }
 
   function readManualScalpCfg() {

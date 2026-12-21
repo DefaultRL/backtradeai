@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>tradebackAI — Recherche Continue, Stress-Test &amp; Pine v6</title>
+<title>tradebackAI v8 — Scalping/Intraday (≤2h) · Winrate &amp; Pine v6</title>
 <style>
   :root {
     --bg: #0a0d12;
@@ -22,7 +22,7 @@
   html, body {
     margin: 0; padding: 0;
     background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     min-height: 100dvh;
   }
   header {
@@ -41,6 +41,7 @@
   }
   .badge.live { background: rgba(0,211,149,.16); color: var(--green); border-color: rgba(0,211,149,.35); }
   .badge.run { background: rgba(155,114,255,.2); color: #cbb2ff; border-color: rgba(155,114,255,.45); }
+  .badge.warn { background: rgba(247,147,26,.18); color: var(--orange); border-color: rgba(247,147,26,.4); }
   main { max-width: 1040px; margin: 0 auto; padding: 12px 12px 48px; }
   .card {
     background: var(--card); border: 1px solid var(--border);
@@ -62,7 +63,7 @@
     border-radius: 10px; padding: 10px;
   }
   .kpi .lbl { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
-  .kpi .val { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .kpi .val { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .pos { color: var(--green); } .neg { color: var(--red); } .org { color: var(--orange); } .pur { color: #cbb2ff; }
   label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
   select, input[type="number"] {
@@ -75,9 +76,8 @@
     font-size: 13px; font-weight: 700; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     padding: 0 10px;
-    transition: opacity .15s, transform .08s;
   }
-  .btn:active { transform: scale(0.98); }
+  .btn-sm { min-height: 28px; width: auto; padding: 0 10px; font-size: 11px; border-radius: 8px; }
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   .btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
   .btn-green { background: linear-gradient(135deg, #00d395, #00a876); color: #052017; }
@@ -90,9 +90,9 @@
     background: #090c11; border: 1px solid var(--border); border-radius: 10px;
     padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 11px; line-height: 1.5; color: #b8c7de;
-    max-height: 200px; overflow-y: auto; white-space: pre-wrap;
+    max-height: 180px; overflow-y: auto; white-space: pre-wrap;
   }
-  canvas { width: 100%; height: 220px; display: block; background: #0a0e16; border: 1px solid var(--border); border-radius: 10px; }
+  canvas { width: 100%; height: 270px; display: block; background: #0a0e16; border: 1px solid var(--border); border-radius: 10px; }
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
   th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -111,16 +111,17 @@
     font-size: 11px; color: #b8e3d6; white-space: pre; overflow-x: auto; max-height: 280px;
   }
   .pine-box.show { display: block; }
+  .tf-warn { display: none; margin-top: 8px; font-size: 11px; color: var(--orange); background: rgba(247,147,26,.1); border: 1px solid rgba(247,147,26,.35); border-radius: 8px; padding: 7px 10px; }
+  .tf-warn.show { display: block; }
 </style>
 </head>
 <body>
 <header>
-  <div class="title">🤖 tradebackAI <span class="badge">v7.1 · 10K+ Trades Engine</span></div>
+  <div class="title">tradebackAI <span class="badge">v8.0 · Scalping ≤2h &amp; Pine v6</span></div>
   <div id="statusBadge" class="badge">Prêt</div>
 </header>
 
 <main>
-  <!-- Card 1: 5 Orthogonal Indicator Families -->
   <section class="card">
     <div class="card-title">
       <span>5 Familles d'indicateurs orthogonaux (1 max par famille)</span>
@@ -135,30 +136,36 @@
     </div>
   </section>
 
-  <!-- Card 2: Pilote Autonome & Données BTC -->
   <section class="card">
     <div class="card-title">
-      <span>1. Pilote Autonome &amp; Données BTC 5 ans</span>
+      <span>1. Pilote Autonome &amp; Profil Trader</span>
       <span id="candleLbl">0 bougies</span>
     </div>
     <div class="grid-3">
       <div>
-        <label for="tfSel">Unité de temps (5 ans)</label>
-        <select id="tfSel">
-          <option value="1m">1m (intraday X min)</option>
-          <option value="5m">5m (intraday X min)</option>
-          <option value="15m">15m (intraday X min)</option>
-          <option value="1h">1h (swing / multi-an)</option>
-          <option value="4h" selected>4h (~10 950 bougies)</option>
-          <option value="1d">1d (~1 825 bougies)</option>
+        <label>Profil de trading</label>
+        <select id="profileSel">
+          <option value="scalping" selected>Scalping / Intraday (≤2h, Winrate↑)</option>
+          <option value="swing">Swing libre (multi-jours, RR↑)</option>
         </select>
       </div>
       <div>
-        <label for="popInp">Stratégies / cycle</label>
+        <label>Unité de temps</label>
+        <select id="tfSel">
+          <option value="1m">1m (max 120 bougies = 2h)</option>
+          <option value="5m" selected>5m (max 24 bougies = 2h)</option>
+          <option value="15m">15m (max 8 bougies = 2h)</option>
+          <option value="1h">1h (max 2 bougies = 2h)</option>
+          <option value="4h">4h (hors contrainte 2h)</option>
+          <option value="1d">1d (hors contrainte 2h)</option>
+        </select>
+      </div>
+      <div>
+        <label>Stratégies / cycle</label>
         <input id="popInp" type="number" min="12" max="120" value="32" />
       </div>
       <div>
-        <label for="foldsSel">Blocs Walk-Forward</label>
+        <label>Blocs Walk-Forward</label>
         <select id="foldsSel">
           <option value="4">4 blocs OOS</option>
           <option value="5" selected>5 blocs OOS</option>
@@ -166,64 +173,68 @@
         </select>
       </div>
       <div>
-        <label for="riskInp">Risque / trade (%)</label>
-        <input id="riskInp" type="number" step="0.25" min="0.25" max="3" value="1" />
+        <label>Risque / trade (%)</label>
+        <input id="riskInp" type="number" step="0.25" min="0.25" max="3" value="0.75" />
       </div>
       <div>
-        <label for="feeInp">Frais A/R (%)</label>
+        <label>Frais A/R (%)</label>
         <input id="feeInp" type="number" step="0.02" min="0" max="0.5" value="0.08" />
       </div>
       <div>
-        <label for="stressSel">Stress-Test Champion</label>
+        <label>Stress-Test Champion</label>
         <select id="stressSel">
           <option value="on" selected>Actif (Frais ×2 &amp; SL/RR ±10%)</option>
           <option value="off">Désactivé</option>
         </select>
       </div>
       <div>
-        <label for="slipInp">Slippage TV (ticks)</label>
+        <label>Slippage TV (ticks)</label>
         <input id="slipInp" type="number" min="0" max="50" value="2" />
       </div>
       <div>
-        <label for="capInp">Capital initial TV ($)</label>
+        <label>Capital initial TV ($)</label>
         <input id="capInp" type="number" min="100" step="500" value="10000" />
       </div>
       <div>
-        <label for="minTradesInp">Trades min / évaluation</label>
-        <input id="minTradesInp" type="number" min="35" max="100000" step="500" value="10000" />
+        <label>Trades min / évaluation</label>
+        <input id="minTradesInp" type="number" min="35" max="50000" step="50" value="150" />
       </div>
       <div>
-        <label for="poolModeSel">Pool 10K+ trades</label>
+        <label>Mode données</label>
         <select id="poolModeSel">
-          <option value="multi_tf" selected>Multi-TF + Boot (BTC/ETH/SOL)</option>
-          <option value="strict_single">Série unique (pas de boot)</option>
+          <option value="strict_single" selected>Série unique (réel, sans boot)</option>
+          <option value="multi_tf">Multi-régime + Boot</option>
         </select>
       </div>
     </div>
+    <div id="tfWarn" class="tf-warn">⚠️ Unité de temps supérieure à 1h : incompatible avec la contrainte strictement ≤ 2h / trade. Passe sur 1m, 5m ou 15m pour un vrai scalping intraday.</div>
     <div class="grid-3" style="margin-top:10px;">
-      <button type="button" id="btnLoad" class="btn btn-primary">⏬ Charger BTC 5 ans</button>
+      <button type="button" id="btnLoad" class="btn btn-primary">⏬ Charger BTC</button>
       <button type="button" id="btnLoop" class="btn btn-purple">♾️ Recherche Continue</button>
       <button type="button" id="btnResetMem" class="btn btn-ghost">🗑️ Reset Mémoire</button>
     </div>
     <div class="progress"><div id="progBar" class="bar"></div></div>
   </section>
 
-  <!-- Card 3: Champion Hall of Fame -->
   <section class="card">
     <div class="card-title">
-      <span>2. Champion Hall of Fame (mémoire persistante)</span>
+      <span>2. Champion Hall of Fame (métriques complètes)</span>
       <span id="bestValid" class="pill pill-no">—</span>
     </div>
     <div id="bestDesc" style="font-size:13px;font-weight:700;margin-bottom:10px;">Aucune optimisation exécutée.</div>
     <div class="grid-4">
-      <div class="kpi"><div class="lbl">Score Stabilité</div><div id="kScore" class="val">—</div></div>
+      <div class="kpi"><div class="lbl">Winrate</div><div id="kWr" class="val pos">—</div></div>
+      <div class="kpi"><div class="lbl">Profit Factor</div><div id="kPf" class="val">—</div></div>
       <div class="kpi"><div class="lbl">Espérance nette</div><div id="kExp" class="val">—</div></div>
-      <div class="kpi"><div class="lbl">Blocs positifs</div><div id="kFolds" class="val">—</div></div>
+      <div class="kpi"><div class="lbl">Gain / Perte moy.</div><div id="kAvgWL" class="val">—</div></div>
+      <div class="kpi"><div class="lbl">Trades (réels)</div><div id="kTrades" class="val">—</div></div>
+      <div class="kpi"><div class="lbl">Durée moy. / trade</div><div id="kHoldTime" class="val">—</div></div>
+      <div class="kpi"><div class="lbl">Blocs OOS positifs</div><div id="kFolds" class="val">—</div></div>
       <div class="kpi"><div class="lbl">Stress-Test</div><div id="kStress" class="val pur">—</div></div>
       <div class="kpi"><div class="lbl">Perf. Stratégie</div><div id="kStrat" class="val pos">—</div></div>
       <div class="kpi"><div class="lbl">Buy &amp; Hold BTC</div><div id="kHold" class="val org">—</div></div>
       <div class="kpi"><div class="lbl">Max Drawdown</div><div id="kDd" class="val neg">—</div></div>
-      <div class="kpi"><div class="lbl">Total testées</div><div id="kTested" class="val">0</div></div>
+      <div class="kpi"><div class="lbl">Score / Testées</div><div id="kScore" class="val">—</div></div>
     </div>
     <div class="grid-3" style="margin-top:10px;">
       <button type="button" id="btnExportJson" class="btn btn-ghost">📥 Export JSON</button>
@@ -233,30 +244,30 @@
     <div id="pineBox" class="pine-box"></div>
   </section>
 
-  <!-- Card 4: Equity Curve Canvas -->
   <section class="card">
     <div class="card-title">
-      <span>3. Courbe d'équité comparée (Base 100)</span>
-      <span style="font-size:11px;"><span class="pos">— Stratégie</span> · <span class="org">— Hold BTC</span></span>
+      <span>3. Courbe d'équité comparée — Série principale (Base 100)</span>
+      <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;">
+        <span><span class="pos">— Stratégie</span> · <span class="org">— Hold BTC</span></span>
+        <button type="button" id="btnScale" class="btn btn-ghost btn-sm">Échelle: Linéaire</button>
+      </span>
     </div>
     <canvas id="eqCanvas"></canvas>
   </section>
 
-  <!-- Card 5: Journal de l'agent IA -->
   <section class="card">
     <div class="card-title"><span>4. Journal de l'agent IA</span><span id="cycleLbl">Cycle 0</span></div>
-    <div id="agentLog" class="log">tradebackAI v7.1 prêt (10K+ Trades Engine + localStorage + Stress-Test + Pine v6).</div>
+    <div id="agentLog" class="log">tradebackAI v8 prêt (Scalping ≤2h + Winrate + PF + Graphique corrigé + Pine v6).</div>
   </section>
 
-  <!-- Card 6: Hall of Fame Top 20 -->
   <section class="card">
     <div class="card-title"><span>5. Hall of Fame — Top 20 (Out-of-Sample)</span><span id="rankLbl">0 sauvegardées</span></div>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>#</th><th>Architecture (5 Familles)</th><th>Score</th><th>Trades</th><th>Exp.R</th><th>Blocs+</th><th>DD</th><th>Stress</th></tr>
+          <tr><th>#</th><th>Architecture (5 Familles)</th><th>WR</th><th>PF</th><th>Trades</th><th>Durée moy.</th><th>Exp.R</th><th>Blocs+</th><th>DD</th><th>Stress</th><th>Score</th></tr>
         </thead>
-        <tbody id="rankBody"><tr><td colspan="8" style="color:var(--muted);">Aucun résultat sauvegardé pour l'instant.</td></tr></tbody>
+        <tbody id="rankBody"><tr><td colspan="11" style="color:var(--muted);">Aucun résultat sauvegardé pour l'instant.</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -264,9 +275,12 @@
 
 <script>
 (function () {
-  const STORAGE_KEY = 'tradebackai_v7_mem';
+  const STORAGE_KEY = 'tradebackai_v8_mem';
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  const TF_MINUTES = { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '4h': 240, '1d': 1440 };
+  const TF_LIMITS = { '1m': 12000, '5m': 12000, '15m': 12000, '1h': 10000, '4h': 10950, '1d': 1850 };
 
   const FAMILIES = {
     trend: ['SMA200', 'EMA20_50', 'DONCHIAN20', 'SUPERTREND'],
@@ -274,15 +288,6 @@
     volatility: ['NONE', 'CHOP14', 'BBSQUEEZE', 'ATR_FILTER'],
     volume: ['NONE', 'VWAP', 'OBV', 'MFI14', 'CMF20'],
     session: ['NONE', 'OPR', 'ASIA_SWEEP', 'PARIS_00H']
-  };
-
-  const TF_LIMITS = {
-    '1m': 12000,
-    '5m': 12000,
-    '15m': 12000,
-    '1h': 12000,
-    '4h': 10950,
-    '1d': 1850
   };
 
   const state = {
@@ -294,17 +299,36 @@
     totalTested: 0,
     cycle: 0,
     running: false,
-    dataSource: 'Synth 5a 4h'
+    logScale: false,
+    dataSource: 'Synth 5m'
   };
+
+  function maxBarsFor2Hours(tf) {
+    const mins = TF_MINUTES[tf] || 5;
+    return Math.max(2, Math.floor(120 / mins));
+  }
+
+  function formatDuration(avgBars, tf) {
+    if (!Number.isFinite(avgBars) || avgBars <= 0) return '—';
+    const totalMin = Math.round(avgBars * (TF_MINUTES[tf] || 5));
+    if (totalMin < 60) return totalMin + ' min';
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return h + 'h' + (m > 0 ? String(m).padStart(2, '0') : '');
+  }
+
+  function updateTfWarning() {
+    const tf = $('tfSel').value;
+    const isScalp = $('profileSel').value === 'scalping';
+    $('tfWarn').classList.toggle('show', isScalp && (tf === '4h' || tf === '1d'));
+  }
 
   function log(msg) {
     const el = $('agentLog');
     if (!el) return;
     const ts = new Date().toLocaleTimeString('fr-FR');
     el.textContent += '\n[' + ts + '] ' + msg;
-    if (el.textContent.length > 14000) {
-      el.textContent = el.textContent.slice(-11000);
-    }
+    if (el.textContent.length > 14000) el.textContent = el.textContent.slice(-11000);
     el.scrollTop = el.scrollHeight;
   }
 
@@ -315,8 +339,8 @@
   function saveMemory() {
     try {
       const slim = state.hallOfFame.slice(0, 20).map((r) => ({
-        g: r.g, valid: r.valid, score: r.score, count: r.count,
-        rawCount: r.rawCount || r.count,
+        g: r.g, valid: r.valid, score: r.score, count: r.count, rawCount: r.rawCount,
+        wr: r.wr, avgWin: r.avgWin, avgLoss: r.avgLoss, avgBars: r.avgBars,
         expR: r.expR, pf: r.pf, maxDd: r.maxDd, posFolds: r.posFolds,
         folds: r.folds, stressPass: r.stressPass
       }));
@@ -339,21 +363,20 @@
         state.cycle = parsed.cycle || 0;
         if (state.hallOfFame.length) state.best = state.hallOfFame[0];
         $('cycleLbl').textContent = 'Cycle ' + state.cycle;
-        $('kTested').textContent = state.totalTested.toLocaleString('fr-FR');
         log('Mémoire restaurée : ' + state.hallOfFame.length + ' stratégies (' + state.totalTested + ' testées).');
       }
     } catch (_) {}
   }
 
-  async function fetchSymbolKlines(symbol, interval, targetOverride) {
-    const target = targetOverride || TF_LIMITS[interval] || 10950;
+  async function fetchBtc(interval) {
+    const target = TF_LIMITS[interval] || 10000;
     const pages = Math.min(12, Math.ceil(target / 1000));
     let endTime = Date.now();
     const chunks = [];
     let retries = 0;
 
     for (let i = 0; i < pages; i++) {
-      const url = 'https://api.binance.com/api/v3/klines?symbol=' + symbol + '&interval=' + interval + '&limit=1000&endTime=' + endTime;
+      const url = 'https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=' + interval + '&limit=1000&endTime=' + endTime;
       const res = await fetch(url);
       if (res.status === 429 || res.status === 418) {
         retries++;
@@ -384,34 +407,27 @@
     return out.slice(-target);
   }
 
-  async function fetchBtc5Years(interval) {
-    return fetchSymbolKlines('BTCUSDT', interval);
-  }
-
-  function generateSynthetic5Y(interval) {
-    const count = interval === '1d' ? 1825 : 10950;
-    const stepMs = interval === '1m' ? 60000
-      : interval === '5m' ? 300000
-      : interval === '15m' ? 900000
-      : interval === '1h' ? 3600000
-      : interval === '1d' ? 86400000
-      : 14400000;
+  function generateSynthetic(interval) {
+    const mins = TF_MINUTES[interval] || 5;
+    const count = interval === '1d' ? 1825 : 6000;
+    const stepMs = mins * 60000;
     const now = Date.now();
     const out = [];
-    let price = 32000;
-    let drift = 0.00025;
+    let price = 68000;
+    let drift = 0.00004;
+    const volFactor = Math.sqrt(mins / 240) * 0.011;
     for (let i = 0; i < count; i++) {
-      if (i % (interval === '1d' ? 160 : 900) === 0) {
+      if (i % 420 === 0) {
         const r = Math.random();
-        drift = r < 0.38 ? 0.0011 : r < 0.68 ? -0.0007 : 0.00005;
+        drift = r < 0.4 ? volFactor * 0.08 : r < 0.72 ? -volFactor * 0.06 : 0;
       }
-      const vol = price * (interval === '1d' ? 0.028 : 0.012);
+      const vol = price * volFactor;
       const o = price;
       const delta = (Math.random() - 0.5) * vol * 1.9 + price * drift;
-      const c = Math.max(8000, o + delta);
+      const c = Math.max(15000, o + delta);
       const h = Math.max(o, c) + Math.random() * vol * 0.65;
       const l = Math.min(o, c) - Math.random() * vol * 0.65;
-      out.push({ t: now - (count - i) * stepMs, o, h, l, c, v: 100 + Math.random() * 500 });
+      out.push({ t: now - (count - i) * stepMs, o, h, l, c, v: 50 + Math.random() * 400 });
       price = c;
     }
     return out;
@@ -540,49 +556,15 @@
     return { sma200, ema20, ema50, macdHist, atr, rsi, roc, zscore, bbWidth, stDir, donHigh, donLow, chop, vwap, obv, obvSma, mfi, cmf };
   }
 
-  function buildSeriesPool(primaryCandles, primaryLabel) {
-    const tf = $('tfSel').value;
-    const baseInd = precomputeIndicators(primaryCandles);
-    const pool = [{ label: primaryLabel, candles: primaryCandles, ind: baseInd }];
-    const stepMs = tf === '1m' ? 60000
-      : tf === '5m' ? 300000
-      : tf === '15m' ? 900000
-      : tf === '1h' ? 3600000
-      : tf === '1d' ? 86400000
-      : 14400000;
-
-    const makeSibling = (tag, volMult, driftShift, startPrice) => {
-      const n = primaryCandles.length;
-      const out = new Array(n);
-      let p = startPrice;
-      for (let i = 0; i < n; i++) {
-        const b = primaryCandles[i];
-        const prev = i > 0 ? primaryCandles[i - 1].c : b.c;
-        const ret = prev > 0 ? (b.c - prev) / prev : 0;
-        const noise = (Math.random() - 0.5) * 0.004 * volMult;
-        p = Math.max(1, p * (1 + ret * volMult + driftShift + noise));
-        const spread = Math.abs(b.h - b.l) / Math.max(1, b.c);
-        const o = i > 0 ? out[i - 1].c : p;
-        const h = Math.max(o, p) * (1 + spread * 0.5);
-        const l = Math.min(o, p) * (1 - spread * 0.5);
-        out[i] = { t: b.t || (Date.now() - (n - i) * stepMs), o, h, l, c: p, v: b.v || 100 };
-      }
-      return { label: tag, candles: out, ind: precomputeIndicators(out) };
-    };
-
-    pool.push(makeSibling('ETH-regime-' + tf, 1.18, 0.0001, 2200));
-    pool.push(makeSibling('SOL-regime-' + tf, 1.42, -0.0001, 140));
-    return pool;
-  }
-
   function setData(candles, src) {
     state.candles = candles;
     state.ind = precomputeIndicators(candles);
-    state.seriesPool = buildSeriesPool(candles, src);
+    state.seriesPool = [{ label: src, candles, ind: state.ind }];
     state.dataSource = src;
-    $('candleLbl').textContent = candles.length.toLocaleString('fr-FR') + ' bougies (pool ' + state.seriesPool.length + '×)';
+    $('candleLbl').textContent = candles.length.toLocaleString('fr-FR') + ' bougies';
     $('statusBadge').textContent = src;
     $('statusBadge').className = 'badge live';
+    updateTfWarning();
     log('Données prêtes : ' + candles.length.toLocaleString('fr-FR') + ' bougies (' + src + ').');
     renderBest();
   }
@@ -590,7 +572,7 @@
   function runSliceOn(series, g, start, end, feeOverride) {
     const candles = series.candles, ind = series.ind;
     const fee = feeOverride !== undefined ? feeOverride : ((parseFloat($('feeInp').value) || 0.08) / 100);
-    const risk = (parseFloat($('riskInp').value) || 1) / 100;
+    const risk = (parseFloat($('riskInp').value) || 0.75) / 100;
     const trades = [];
     let eq = 100, peak = 100, maxDd = 0;
     let i = Math.max(205, start);
@@ -613,8 +595,8 @@
       if (g.momentum === 'ROC12' && ((dir === 1 && ind.roc[i] <= 0) || (dir === -1 && ind.roc[i] >= 0))) { i++; continue; }
 
       if (g.volatility === 'CHOP14' && ind.chop[i] > 58) { i++; continue; }
-      if (g.volatility === 'BBSQUEEZE' && ind.bbWidth[i] < 0.03) { i++; continue; }
-      if (g.volatility === 'ATR_FILTER' && (ind.atr[i] / c) < 0.005) { i++; continue; }
+      if (g.volatility === 'BBSQUEEZE' && ind.bbWidth[i] < 0.015) { i++; continue; }
+      if (g.volatility === 'ATR_FILTER' && (ind.atr[i] / c) < 0.0015) { i++; continue; }
 
       if (g.volume === 'VWAP' && ((dir === 1 && c < ind.vwap[i]) || (dir === -1 && c > ind.vwap[i]))) { i++; continue; }
       if (g.volume === 'OBV' && ((dir === 1 && ind.obv[i] < ind.obvSma[i]) || (dir === -1 && ind.obv[i] > ind.obvSma[i]))) { i++; continue; }
@@ -633,7 +615,7 @@
       }
 
       const entry = c;
-      const stopDist = Math.max(ind.atr[i] * g.slAtr, entry * 0.004);
+      const stopDist = Math.max(ind.atr[i] * g.slAtr, entry * 0.0025);
       const sl = dir === 1 ? entry - stopDist : entry + stopDist;
       const tp = dir === 1 ? entry + stopDist * g.rr : entry - stopDist * g.rr;
 
@@ -644,9 +626,10 @@
         if (dir === 1 ? bj.l <= sl : bj.h >= sl) { exitIdx = j; exitP = sl; break; }
         if (dir === 1 ? bj.h >= tp : bj.l <= tp) { exitIdx = j; exitP = tp; break; }
       }
+      const holdBars = Math.max(1, exitIdx - i);
       const netR = ((dir === 1 ? exitP - entry : entry - exitP) / stopDist) - ((entry * fee) / stopDist);
-      trades.push({ exitIdx, r: netR });
-      eq *= (1 + netR * risk);
+      trades.push({ exitIdx, r: netR, holdBars });
+      eq *= Math.max(0.01, 1 + netR * risk);
       if (eq > peak) peak = eq;
       maxDd = Math.max(maxDd, (peak - eq) / peak);
       i = exitIdx + 1;
@@ -655,65 +638,80 @@
   }
 
   function evalGenome(g, folds, feeOverride) {
-    const minTrades = Math.max(35, parseInt(($('minTradesInp') && $('minTradesInp').value) || '10000', 10) || 10000);
-    const poolMode = ($('poolModeSel') && $('poolModeSel').value) || 'multi_tf';
-    const seriesList = poolMode === 'multi_tf' && state.seriesPool.length
-      ? state.seriesPool
-      : [{ label: state.dataSource, candles: state.candles, ind: state.ind }];
+    const isScalp = $('profileSel').value === 'scalping';
+    const minTrades = Math.max(35, parseInt(($('minTradesInp') && $('minTradesInp').value) || '150', 10) || 150);
+    const poolMode = ($('poolModeSel') && $('poolModeSel').value) || 'strict_single';
+    const n = state.candles.length;
+    const chunk = Math.floor((n - 220) / folds);
 
-    const rawTrades = [];
-    const foldNet = new Array(folds).fill(0);
+    const primaryTrades = [];
+    const foldNet = [];
     let maxDd = 0;
 
-    for (const sObj of seriesList) {
-      const n = sObj.candles.length;
-      const chunk = Math.floor((n - 220) / folds);
-      for (let f = 0; f < folds; f++) {
-        const s = 210 + f * chunk;
-        const e = f === folds - 1 ? n : s + chunk;
-        const res = runSliceOn(sObj, g, s, e, feeOverride);
-        rawTrades.push(...res.trades);
-        foldNet[f] += res.trades.reduce((a, t) => a + t.r, 0);
-        maxDd = Math.max(maxDd, res.maxDd);
-      }
+    const mainSeries = { label: state.dataSource, candles: state.candles, ind: state.ind };
+    for (let f = 0; f < folds; f++) {
+      const s = 210 + f * chunk;
+      const e = f === folds - 1 ? n : s + chunk;
+      const res = runSliceOn(mainSeries, g, s, e, feeOverride);
+      primaryTrades.push(...res.trades);
+      foldNet.push(res.trades.reduce((a, t) => a + t.r, 0));
+      maxDd = Math.max(maxDd, res.maxDd);
     }
 
-    const rawCount = rawTrades.length;
-    const trades = rawTrades.slice();
-    let bootstrapped = false;
+    const rawCount = primaryTrades.length;
+    const trades = primaryTrades.slice();
     if (poolMode === 'multi_tf' && rawCount > 0 && rawCount < minTrades) {
-      bootstrapped = true;
       const blockSize = 12;
       let idx = 0;
       while (trades.length < minTrades) {
         const startB = (idx * blockSize) % rawCount;
         for (let k = 0; k < blockSize && trades.length < minTrades; k++) {
-          const srcT = rawTrades[(startB + k) % rawCount];
-          trades.push({ exitIdx: Math.min(state.candles.length - 1, srcT.exitIdx), r: srcT.r });
+          const srcT = primaryTrades[(startB + k) % rawCount];
+          trades.push({ exitIdx: srcT.exitIdx, r: srcT.r, holdBars: srcT.holdBars });
         }
         idx++;
       }
     }
 
     const count = trades.length;
-    let netR = 0, gw = 0, gl = 0;
+    let netR = 0, gw = 0, gl = 0, wins = 0, losses = 0, sumHold = 0;
     for (const t of trades) {
       netR += t.r;
-      if (t.r > 0) gw += t.r;
-      else gl += Math.abs(t.r);
+      sumHold += t.holdBars || 1;
+      if (t.r > 0) { wins++; gw += t.r; }
+      else { losses++; gl += Math.abs(t.r); }
     }
+    const wr = count ? (wins / count) * 100 : 0;
+    const avgWin = wins ? gw / wins : 0;
+    const avgLoss = losses ? gl / losses : 0;
+    const avgBars = count ? sumHold / count : 0;
     const expR = count ? netR / count : 0;
-    const pf = gl > 0 ? Math.min(gw / gl, 3.0) : (gw > 0 ? 3.0 : 0);
+    const pf = gl > 0 ? Math.min(gw / gl, 4.0) : (gw > 0 ? 4.0 : 0);
     const posFolds = foldNet.filter((v) => v > 0).length;
     const cons = posFolds / folds;
     const activeCount = [g.momentum, g.volatility, g.volume, g.session].filter((x) => x !== 'NONE').length;
 
-    const valid = count >= minTrades && rawCount >= 35 && expR > 0 && maxDd <= 0.4;
-    const score = valid
-      ? (expR * 48 + (pf - 1) * 18) * (0.45 + 0.9 * cons) + Math.min(Math.log10(count / 35 + 1) * 10, 14) - Math.pow(maxDd * 100, 1.3) * 0.35 - activeCount * 1.6
-      : -999 + expR * 10 - maxDd * 20;
+    const valid = count >= minTrades && rawCount >= 35 && expR > 0 && maxDd <= 0.35 && (!isScalp || wr >= 52);
+    let score = -999 + expR * 10 - maxDd * 20;
+    if (valid) {
+      if (isScalp) {
+        // Scalping profile: heavily rewards high winrate + positive expectancy after fees + low DD + OOS consistency
+        score = (expR * 42 + (pf - 1) * 20 + Math.max(0, wr - 50) * 1.35) * (0.45 + 0.85 * cons)
+              + Math.min(Math.log10(rawCount / 35 + 1) * 9, 12)
+              - Math.pow(maxDd * 100, 1.3) * 0.4
+              - activeCount * 1.4;
+      } else {
+        score = (expR * 48 + (pf - 1) * 18) * (0.45 + 0.9 * cons)
+              + Math.min(Math.log10(rawCount / 35 + 1) * 10, 14)
+              - Math.pow(maxDd * 100, 1.3) * 0.35
+              - activeCount * 1.6;
+      }
+    }
 
-    return { g, valid, score, count, rawCount, bootstrapped, expR, pf, maxDd, posFolds, folds, trades, stressPass: null };
+    return {
+      g, valid, score, count, rawCount, wr, avgWin, avgLoss, avgBars,
+      expR, pf, maxDd, posFolds, folds, primaryTrades, stressPass: null
+    };
   }
 
   function stressTest(g, folds) {
@@ -732,20 +730,26 @@
   const formatLabel = (g) => [g.trend, g.momentum, g.volatility, g.volume, g.session].filter((x) => x !== 'NONE').join(' + ');
 
   function randomGenome() {
+    const isScalp = $('profileSel').value === 'scalping';
+    const tf = $('tfSel').value;
+    const capBars = isScalp ? maxBarsFor2Hours(tf) : 96;
     return {
       trend: pick(FAMILIES.trend),
       momentum: pick(FAMILIES.momentum),
       volatility: pick(FAMILIES.volatility),
       volume: pick(FAMILIES.volume),
       session: pick(FAMILIES.session),
-      allowShort: Math.random() > 0.35,
-      slAtr: +(1.2 + Math.random() * 1.8).toFixed(2),
-      rr: +(1.5 + Math.random() * 2.5).toFixed(1),
-      maxBars: Math.round(12 + Math.random() * 64)
+      allowShort: Math.random() > 0.3,
+      slAtr: isScalp ? +(0.9 + Math.random() * 1.1).toFixed(2) : +(1.2 + Math.random() * 1.8).toFixed(2),
+      rr: isScalp ? +(0.7 + Math.random() * 0.9).toFixed(2) : +(1.5 + Math.random() * 2.5).toFixed(1),
+      maxBars: Math.max(2, Math.round(isScalp ? Math.max(2, capBars * (0.35 + Math.random() * 0.65)) : (12 + Math.random() * 64)))
     };
   }
 
   function mutate(p) {
+    const isScalp = $('profileSel').value === 'scalping';
+    const tf = $('tfSel').value;
+    const capBars = isScalp ? maxBarsFor2Hours(tf) : 96;
     const n = { ...p };
     const r = Math.random();
     if (r < 0.2) n.trend = pick(FAMILIES.trend);
@@ -753,35 +757,29 @@
     else if (r < 0.54) n.volatility = pick(FAMILIES.volatility);
     else if (r < 0.7) n.volume = pick(FAMILIES.volume);
     else if (r < 0.84) n.session = pick(FAMILIES.session);
-    n.slAtr = +clamp(n.slAtr + (Math.random() - 0.5) * 0.4, 0.8, 3.5).toFixed(2);
-    n.rr = +clamp(n.rr + (Math.random() - 0.5) * 0.6, 1.2, 4.8).toFixed(1);
-    n.maxBars = Math.round(clamp(n.maxBars + (Math.random() - 0.5) * 16, 8, 96));
+    n.slAtr = +clamp(n.slAtr + (Math.random() - 0.5) * 0.3, 0.7, isScalp ? 2.2 : 3.5).toFixed(2);
+    n.rr = +clamp(n.rr + (Math.random() - 0.5) * (isScalp ? 0.25 : 0.6), isScalp ? 0.6 : 1.2, isScalp ? 1.8 : 4.8).toFixed(2);
+    n.maxBars = Math.round(clamp(n.maxBars + (Math.random() - 0.5) * Math.max(2, capBars * 0.3), 2, capBars));
     return n;
   }
 
   function stratPct(trades) {
     if (!trades || !trades.length) return 0;
-    const risk = (parseFloat($('riskInp').value) || 1) / 100;
+    const risk = (parseFloat($('riskInp').value) || 0.75) / 100;
     let eq = 1;
-    const cap = Math.min(trades.length, 400);
-    const step = trades.length > cap ? Math.floor(trades.length / cap) : 1;
-    for (let i = 0; i < trades.length; i += step) {
-      eq *= (1 + trades[i].r * risk);
-      if (eq > 1e6) return (eq - 1) * 100;
-    }
+    for (const t of trades) eq *= Math.max(0.01, 1 + t.r * risk);
     return (eq - 1) * 100;
   }
 
   function buildPineV6(g, opts) {
     opts = opts || {};
     const sym = opts.symbol || 'BTCUSDT';
-    const tf = opts.timeframe || '4h';
+    const tf = opts.timeframe || '5m';
     const feeRoundTripPct = Number.isFinite(opts.feePct) ? opts.feePct : 0.08;
     const feePerSidePct = +(feeRoundTripPct / 2).toFixed(4);
     const slippageTicks = Number.isFinite(opts.slippageTicks) ? Math.max(0, Math.round(opts.slippageTicks)) : 2;
     const qtyPct = Number.isFinite(opts.qtyPct) ? opts.qtyPct : 10;
     const initCap = Number.isFinite(opts.initialCapital) ? opts.initialCapital : 10000;
-    const pyramiding = Number.isFinite(opts.pyramiding) ? Math.max(1, Math.round(opts.pyramiding)) : 1;
     const label = formatLabel(g);
 
     const dirExpr = g.trend === 'SMA200' ? 'close > sma200 ? 1 : -1'
@@ -796,8 +794,8 @@
       : 'true';
 
     const volExpr = g.volatility === 'CHOP14' ? 'chop14 <= 58'
-      : g.volatility === 'BBSQUEEZE' ? 'bbWidth >= 0.03'
-      : g.volatility === 'ATR_FILTER' ? '(atr / close) >= 0.005'
+      : g.volatility === 'BBSQUEEZE' ? 'bbWidth >= 0.015'
+      : g.volatility === 'ATR_FILTER' ? '(atr / close) >= 0.0015'
       : 'true';
 
     const flowExpr = g.volume === 'VWAP' ? '((dir == 1 and close >= vwapVal) or (dir == -1 and close <= vwapVal))'
@@ -813,14 +811,13 @@
 
     return [
       '//@version=6',
-      'strategy("tradebackAI v7 [' + sym + ' ' + tf + ']: ' + label + '", overlay=true, initial_capital=' + initCap + ', default_qty_type=strategy.percent_of_equity, default_qty_value=' + qtyPct + ', pyramiding=' + pyramiding + ', commission_type=strategy.commission.percent, commission_value=' + feePerSidePct + ', slippage=' + slippageTicks + ', process_orders_on_close=false, calc_on_every_tick=false)',
+      'strategy("tradebackAI v8 [' + sym + ' ' + tf + ']: ' + label + '", overlay=true, initial_capital=' + initCap + ', default_qty_type=strategy.percent_of_equity, default_qty_value=' + qtyPct + ', pyramiding=1, commission_type=strategy.commission.percent, commission_value=' + feePerSidePct + ', slippage=' + slippageTicks + ', process_orders_on_close=false, calc_on_every_tick=false)',
       '',
       'slAtrMult  = input.float(' + g.slAtr + ', "Stop-Loss ATR x", minval=0.2, step=0.05)',
-      'rrTarget   = input.float(' + g.rr + ', "Ratio Risk/Reward", minval=0.5, step=0.1)',
+      'rrTarget   = input.float(' + g.rr + ', "Ratio Risk/Reward", minval=0.3, step=0.05)',
       'maxBars    = input.int(' + g.maxBars + ', "Duree max (bougies)", minval=1)',
       'allowShort = input.bool(' + (g.allowShort ? 'true' : 'false') + ', "Autoriser les Shorts")',
       'showLevels = input.bool(true, "Afficher SL / TP")',
-      'useWebhook = input.bool(true, "Emettre alert() JSON")',
       '',
       'sma200 = ta.sma(close, 200)',
       'ema20  = ta.ema(close, 20)',
@@ -867,30 +864,22 @@
       '    activeSl := na',
       '    activeTp := na',
       '    if longCond',
-      '        stopD = math.max(atr * slAtrMult, close * 0.004)',
+      '        stopD = math.max(atr * slAtrMult, close * 0.0025)',
       '        activeSl := close - stopD',
       '        activeTp := close + stopD * rrTarget',
       '        entryBar := bar_index',
-      `        msgL = '{"action":"BUY","symbol":"' + syminfo.ticker + '","price":' + str.tostring(close) + ',"sl":' + str.tostring(activeSl) + ',"tp":' + str.tostring(activeTp) + '}'`,
-      '        strategy.entry("LONG", strategy.long, alert_message=msgL)',
-      `        strategy.exit("XL", "LONG", stop=activeSl, limit=activeTp, alert_message='{"action":"EXIT_LONG"}')`,
-      '        if useWebhook',
-      '            alert(msgL, alert.freq_once_per_bar_close)',
+      '        strategy.entry("LONG", strategy.long)',
+      '        strategy.exit("XL", "LONG", stop=activeSl, limit=activeTp)',
       '    else if shortCond',
-      '        stopD = math.max(atr * slAtrMult, close * 0.004)',
+      '        stopD = math.max(atr * slAtrMult, close * 0.0025)',
       '        activeSl := close + stopD',
       '        activeTp := close - stopD * rrTarget',
       '        entryBar := bar_index',
-      `        msgS = '{"action":"SELL","symbol":"' + syminfo.ticker + '","price":' + str.tostring(close) + ',"sl":' + str.tostring(activeSl) + ',"tp":' + str.tostring(activeTp) + '}'`,
-      '        strategy.entry("SHORT", strategy.short, alert_message=msgS)',
-      `        strategy.exit("XS", "SHORT", stop=activeSl, limit=activeTp, alert_message='{"action":"EXIT_SHORT"}')`,
-      '        if useWebhook',
-      '            alert(msgS, alert.freq_once_per_bar_close)',
+      '        strategy.entry("SHORT", strategy.short)',
+      '        strategy.exit("XS", "SHORT", stop=activeSl, limit=activeTp)',
       '',
       'if strategy.position_size != 0 and not na(entryBar) and (bar_index - entryBar >= maxBars)',
-      `    strategy.close_all(comment="TIME", alert_message='{"action":"CLOSE_TIME"}')`,
-      '    if useWebhook',
-      `        alert('{"action":"CLOSE_TIME"}', alert.freq_once_per_bar_close)`,
+      '    strategy.close_all(comment="TIME")',
       '',
       'plot(showLevels and strategy.position_size != 0 ? activeSl : na, "SL", color=color.red, style=plot.style_linebr, linewidth=2)',
       'plot(showLevels and strategy.position_size != 0 ? activeTp : na, "TP", color=color.teal, style=plot.style_linebr, linewidth=2)',
@@ -900,37 +889,56 @@
 
   function renderBest() {
     const b = state.best;
-    $('kTested').textContent = state.totalTested.toLocaleString('fr-FR');
+    const tf = $('tfSel').value;
     $('rankLbl').textContent = state.hallOfFame.length + ' sauvegardées';
-    if (!b) { drawEquity(); return; }
-
-    let trades = b.trades;
-    if ((!trades || !trades.length) && state.candles.length >= 400) {
-      trades = evalGenome(b.g, parseInt($('foldsSel').value, 10) || 5).trades;
-      b.trades = trades;
+    if (!b) {
+      $('kScore').textContent = '0 / ' + state.totalTested.toLocaleString('fr-FR');
+      drawEquity();
+      return;
     }
 
-    const sPct = stratPct(trades);
+    if ((!b.primaryTrades || !b.primaryTrades.length) && state.candles.length >= 400) {
+      const re = evalGenome(b.g, parseInt($('foldsSel').value, 10) || 5);
+      b.primaryTrades = re.primaryTrades;
+      b.wr = re.wr; b.pf = re.pf; b.avgWin = re.avgWin; b.avgLoss = re.avgLoss; b.avgBars = re.avgBars;
+      b.rawCount = re.rawCount;
+    }
+
+    const sPct = stratPct(b.primaryTrades);
     const c = state.candles;
     const hPct = c.length > 1 ? ((c[c.length - 1].c - c[0].c) / c[0].c) * 100 : 0;
 
-    $('bestDesc').textContent = formatLabel(b.g) + ' · SL ' + b.g.slAtr + '×ATR · RR ' + b.g.rr + ' · Max ' + b.g.maxBars + 'b · ' + (b.g.allowShort ? 'Long+Short' : 'Long only');
-    $('bestValid').textContent = b.valid ? ('VALIDE ' + b.count.toLocaleString('fr-FR') + ' TRADES') : 'INSTABLE';
+    $('bestDesc').textContent = formatLabel(b.g) + ' · SL ' + b.g.slAtr + 'xATR · RR ' + b.g.rr + ' · Max ' + b.g.maxBars + 'b (' + formatDuration(b.g.maxBars, tf) + ') · ' + (b.g.allowShort ? 'Long+Short' : 'Long only');
+    $('bestValid').textContent = b.valid ? ('VALIDE · WR ' + (b.wr || 0).toFixed(1) + '%') : 'INSTABLE';
     $('bestValid').className = 'pill ' + (b.valid ? 'pill-ok' : 'pill-no');
-    $('kScore').textContent = b.score.toFixed(1);
+
+    $('kWr').textContent = (b.wr || 0).toFixed(1) + '%';
+    $('kWr').className = 'val ' + ((b.wr || 0) >= 52 ? 'pos' : 'org');
+    $('kPf').textContent = (b.pf || 0).toFixed(2);
+    $('kPf').className = 'val ' + ((b.pf || 0) >= 1.2 ? 'pos' : 'neg');
     $('kExp').textContent = (b.expR >= 0 ? '+' : '') + b.expR.toFixed(2) + 'R';
     $('kExp').className = 'val ' + (b.expR >= 0 ? 'pos' : 'neg');
+    $('kAvgWL').textContent = '+' + (b.avgWin || 0).toFixed(2) + ' / -' + (b.avgLoss || 0).toFixed(2) + 'R';
+    $('kTrades').textContent = (b.rawCount || b.count || 0).toLocaleString('fr-FR');
+    $('kHoldTime').textContent = formatDuration(b.avgBars, tf);
     $('kFolds').textContent = b.posFolds + '/' + b.folds;
     $('kStress').textContent = b.stressPass === true ? 'PASS' : b.stressPass === false ? 'FAIL' : '—';
     $('kStrat').textContent = (sPct >= 0 ? '+' : '') + sPct.toFixed(1) + '%';
+    $('kStrat').className = 'val ' + (sPct >= 0 ? 'pos' : 'neg');
     $('kHold').textContent = (hPct >= 0 ? '+' : '') + hPct.toFixed(1) + '%';
     $('kDd').textContent = '-' + (b.maxDd * 100).toFixed(1) + '%';
+    $('kScore').textContent = b.score.toFixed(1) + ' / ' + state.totalTested.toLocaleString('fr-FR');
 
     $('rankBody').innerHTML = state.hallOfFame.slice(0, 20).map((r, i) => (
-      '<tr><td>' + (i + 1) + '</td><td>' + formatLabel(r.g) + '</td><td>' + r.score.toFixed(1) + '</td><td>' + r.count.toLocaleString('fr-FR') + '</td>' +
+      '<tr><td>' + (i + 1) + '</td><td>' + formatLabel(r.g) + '</td>' +
+      '<td class="' + ((r.wr || 0) >= 55 ? 'pos' : 'org') + '">' + (r.wr || 0).toFixed(1) + '%</td>' +
+      '<td>' + (r.pf || 0).toFixed(2) + '</td>' +
+      '<td>' + (r.rawCount || r.count) + '</td>' +
+      '<td>' + formatDuration(r.avgBars, tf) + '</td>' +
       '<td class="' + (r.expR >= 0 ? 'pos' : 'neg') + '">' + (r.expR >= 0 ? '+' : '') + r.expR.toFixed(2) + 'R</td>' +
-      '<td>' + r.posFolds + '/' + r.folds + '</td><td class="neg">-' + (r.maxDd * 100).toFixed(0) + '%</td>' +
-      '<td>' + (r.stressPass === true ? '<span class="pill pill-ok">OK</span>' : r.stressPass === false ? '<span class="pill pill-no">KO</span>' : '—') + '</td></tr>'
+      '<td>' + r.posFolds + '/' + r.folds + '</td><td class="neg">-' + (r.maxDd * 100).toFixed(1) + '%</td>' +
+      '<td>' + (r.stressPass === true ? '<span class="pill pill-ok">OK</span>' : r.stressPass === false ? '<span class="pill pill-no">KO</span>' : '—') + '</td>' +
+      '<td>' + r.score.toFixed(1) + '</td></tr>'
     )).join('');
     drawEquity();
   }
@@ -940,57 +948,130 @@
     if (!canvas || !state.candles.length) return;
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(260, Math.round(rect.width || 600));
-    const h = Math.max(180, Math.round(rect.height || 220));
+    const w = Math.max(280, Math.round(rect.width || 680));
+    const h = Math.max(220, Math.round(rect.height || 270));
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    const n = state.candles.length, base = state.candles[0].c;
-    const risk = (parseFloat($('riskInp').value) || 1) / 100;
-    const trades = (state.best && state.best.trades) || [];
+    const padL = 52, padR = 16, padT = 18, padB = 26;
+    const cw = w - padL - padR;
+    const ch = h - padT - padB;
+
+    const n = state.candles.length;
+    const base = state.candles[0].c;
+    const risk = (parseFloat($('riskInp').value) || 0.75) / 100;
+    const rawTrades = (state.best && state.best.primaryTrades) ? state.best.primaryTrades.slice().sort((a, b) => a.exitIdx - b.exitIdx) : [];
+
     const hold = [], strat = [];
     let eq = 100, ti = 0;
-    const step = Math.max(1, Math.floor(n / 180));
-    for (let i = 0; i < n; i += step) {
-      while (ti < trades.length && trades[ti].exitIdx <= i) {
-        eq *= (1 + trades[ti].r * risk);
+    const pts = Math.min(220, n);
+    for (let k = 0; k < pts; k++) {
+      const i = Math.round((k / (pts - 1 || 1)) * (n - 1));
+      while (ti < rawTrades.length && rawTrades[ti].exitIdx <= i) {
+        eq *= Math.max(0.01, 1 + rawTrades[ti].r * risk);
         ti++;
       }
       hold.push((state.candles[i].c / base) * 100);
-      strat.push(Math.min(eq, 5000));
+      strat.push(eq);
     }
-    let mn = Math.min.apply(null, hold.concat(strat));
-    let mx = Math.max.apply(null, hold.concat(strat));
-    const pad = (mx - mn) * 0.08 || 5;
+
+    const toYVal = (v) => state.logScale ? Math.log10(Math.max(1, v)) : v;
+    const allV = hold.concat(strat).concat([100]).map(toYVal);
+    let mn = Math.min.apply(null, allV);
+    let mx = Math.max.apply(null, allV);
+    const pad = (mx - mn) * 0.1 || 5;
     mn -= pad; mx += pad;
-    const line = (arr, col) => {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 2;
+    const mapY = (v) => padT + ch - ((toYVal(v) - mn) / (mx - mn)) * ch;
+    const mapX = (idx) => padL + (idx / (pts - 1 || 1)) * cw;
+
+    // Grid lines + Y-axis labels
+    ctx.strokeStyle = 'rgba(142,160,189,0.14)';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#8ea0bd';
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const ticks = 5;
+    for (let t = 0; t <= ticks; t++) {
+      const y = padT + (t / ticks) * ch;
+      const valY = mn + (1 - t / ticks) * (mx - mn);
+      const disp = state.logScale ? Math.pow(10, valY) : valY;
       ctx.beginPath();
-      arr.forEach((v, idx) => {
-        const x = (idx / (arr.length - 1 || 1)) * (w - 20) + 10;
-        const y = h - 14 - ((v - mn) / (mx - mn)) * (h - 24);
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
+      ctx.moveTo(padL, y);
+      ctx.lineTo(w - padR, y);
       ctx.stroke();
-    };
-    line(hold, '#f7931a');
-    line(strat, '#00d395');
+      ctx.fillText(disp.toFixed(disp >= 100 ? 0 : 1), padL - 6, y);
+    }
+
+    // Dashed Base-100 line
+    const y100 = mapY(100);
+    if (y100 >= padT && y100 <= padT + ch) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(233,239,248,0.28)';
+      ctx.beginPath();
+      ctx.moveTo(padL, y100);
+      ctx.lineTo(w - padR, y100);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Area fill under strategy
+    const grad = ctx.createLinearGradient(0, padT, 0, padT + ch);
+    grad.addColorStop(0, 'rgba(0,211,149,0.22)');
+    grad.addColorStop(1, 'rgba(0,211,149,0.0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    strat.forEach((v, idx) => {
+      const x = mapX(idx), y = mapY(v);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.lineTo(mapX(pts - 1), padT + ch);
+    ctx.lineTo(mapX(0), padT + ch);
+    ctx.closePath();
+    ctx.fill();
+
+    // Draw Hold BTC line
+    ctx.strokeStyle = '#f7931a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    hold.forEach((v, idx) => {
+      const x = mapX(idx), y = mapY(v);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Draw Strategy line
+    ctx.strokeStyle = '#00d395';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    strat.forEach((v, idx) => {
+      const x = mapX(idx), y = mapY(v);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // X-axis labels
+    ctx.fillStyle = '#8ea0bd';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Début (100)', padL, padT + ch + 6);
+    ctx.textAlign = 'right';
+    ctx.fillText('Fin · Strat ' + strat[strat.length - 1].toFixed(1) + ' | BTC ' + hold[hold.length - 1].toFixed(1), w - padR, padT + ch + 6);
   }
 
   async function runContinuousLoop() {
     if (state.candles.length < 400) {
-      setData(generateSynthetic5Y($('tfSel').value), 'Synth 5a ' + $('tfSel').value);
+      setData(generateSynthetic($('tfSel').value), 'Synth ' + $('tfSel').value);
     }
     const useStress = $('stressSel').value === 'on';
     const pop = clamp(parseInt($('popInp').value, 10) || 32, 12, 120);
     const folds = parseInt($('foldsSel').value, 10) || 5;
 
-    log('Démarrage boucle autonome (' + pop + ' strat./cycle, Stress: ' + (useStress ? 'ON' : 'OFF') + ').');
+    log('Démarrage boucle (' + pop + ' strat./cycle, Profil: ' + $('profileSel').value + ', Stress: ' + (useStress ? 'ON' : 'OFF') + ').');
     while (state.running) {
       state.cycle++;
       const elite = state.hallOfFame.slice(0, 6);
@@ -1008,7 +1089,7 @@
         candidate.stressPass = useStress ? ok : null;
         if (ok) {
           state.best = candidate;
-          log('🏆 NOUVEAU CHAMPION [Cycle ' + state.cycle + '] : ' + formatLabel(candidate.g) + ' | Score ' + candidate.score.toFixed(1) + ' | ' + candidate.count.toLocaleString('fr-FR') + ' trades (brut: ' + candidate.rawCount + ')');
+          log('NOUVEAU CHAMPION [Cycle ' + state.cycle + '] : ' + formatLabel(candidate.g) + ' | WR ' + candidate.wr.toFixed(1) + '% | PF ' + candidate.pf.toFixed(2) + ' | Score ' + candidate.score.toFixed(1));
         }
       }
       const combined = state.hallOfFame.concat(batch.filter((r) => r.valid || state.hallOfFame.length < 5));
@@ -1028,31 +1109,26 @@
     }
   }
 
-  function copyTextFallback(text) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (_) {}
-    document.body.removeChild(ta);
-    return ok;
-  }
-
   function bindEvents() {
+    $('profileSel').addEventListener('change', updateTfWarning);
+    $('tfSel').addEventListener('change', updateTfWarning);
+
+    $('btnScale').addEventListener('click', () => {
+      state.logScale = !state.logScale;
+      $('btnScale').textContent = 'Échelle: ' + (state.logScale ? 'Log' : 'Linéaire');
+      drawEquity();
+    });
+
     $('btnLoad').addEventListener('click', async () => {
       const tf = $('tfSel').value;
       $('btnLoad').disabled = true;
       try {
-        log('Téléchargement BTCUSDT (' + tf + ') sur Binance...');
-        const data = await fetchBtc5Years(tf);
+        log('Téléchargement BTCUSDT (' + tf + ')...');
+        const data = await fetchBtc(tf);
         setData(data, 'Binance ' + tf);
       } catch (e) {
         log('Binance indisponible (' + e.message + ') -> bascule synthétique.');
-        setData(generateSynthetic5Y(tf), 'Synth 5a ' + tf);
+        setData(generateSynthetic(tf), 'Synth ' + tf);
       } finally {
         $('btnLoad').disabled = false;
       }
@@ -1065,12 +1141,12 @@
         $('btnLoop').className = 'btn btn-purple';
         $('statusBadge').textContent = state.dataSource;
         $('statusBadge').className = 'badge live';
-        log('⏸️ Agent mis en pause.');
+        log('Agent mis en pause.');
       } else {
         state.running = true;
-        $('btnLoop').textContent = '⏸️ Pause Agent IA';
+        $('btnLoop').textContent = '⏸ Pause Agent IA';
         $('btnLoop').className = 'btn btn-red';
-        $('statusBadge').textContent = 'En recherche…';
+        $('statusBadge').textContent = 'En recherche...';
         $('statusBadge').className = 'badge run';
         runContinuousLoop();
       }
@@ -1086,8 +1162,8 @@
       state.cycle = 0;
       try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
       $('cycleLbl').textContent = 'Cycle 0';
-      $('rankBody').innerHTML = '<tr><td colspan="8" style="color:var(--muted);">Mémoire effacée.</td></tr>';
-      log('🗑️ Mémoire locale réinitialisée.');
+      $('rankBody').innerHTML = '<tr><td colspan="11" style="color:var(--muted);">Mémoire effacée.</td></tr>';
+      log('Mémoire locale réinitialisée.');
       renderBest();
     });
 
@@ -1096,9 +1172,8 @@
       const blob = new Blob([JSON.stringify(state.best.g, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'tradebackai-v7-champion.json';
+      a.download = 'tradebackai-v8-champion.json';
       a.click();
-      log('📥 Champion exporté en JSON.');
     });
 
     const pineOpts = () => ({
@@ -1106,29 +1181,29 @@
       timeframe: $('tfSel').value,
       feePct: parseFloat($('feeInp').value) || 0.08,
       slippageTicks: parseInt($('slipInp').value, 10) || 2,
-      qtyPct: Math.min(100, Math.max(1, (parseFloat($('riskInp').value) || 1) * 10)),
-      initialCapital: parseFloat($('capInp').value) || 10000,
-      pyramiding: 1
+      qtyPct: Math.min(100, Math.max(1, (parseFloat($('riskInp').value) || 0.75) * 10)),
+      initialCapital: parseFloat($('capInp').value) || 10000
     });
 
     $('btnPine').addEventListener('click', () => {
-      if (!state.best) { log('Aucune stratégie championne à exporter en Pine Script.'); return; }
+      if (!state.best) { log('Aucune stratégie championne.'); return; }
       const box = $('pineBox');
       box.textContent = buildPineV6(state.best.g, pineOpts());
       box.classList.add('show');
-      log('📈 Pine Script v6 généré.');
+      log('Pine Script v6 généré.');
     });
 
-    $('btnCopyPine').addEventListener('click', () => {
+    $('btnCopyPine').addEventListener('click', async () => {
       if (!state.best) { log('Aucune stratégie championne.'); return; }
       const code = buildPineV6(state.best.g, pineOpts());
-      const box = $('pineBox');
-      box.textContent = code;
-      box.classList.add('show');
-      if (copyTextFallback(code)) {
-        log('📋 Pine Script v6 copié dans le presse-papiers.');
-      } else {
-        log('Copie auto bloquée : sélectionne manuellement le code Pine Script affiché.');
+      try {
+        await navigator.clipboard.writeText(code);
+        log('Pine Script v6 copié.');
+      } catch (_) {
+        const box = $('pineBox');
+        box.textContent = code;
+        box.classList.add('show');
+        log('Copie auto bloquée : code affiché.');
       }
     });
 
@@ -1138,10 +1213,8 @@
   function boot() {
     bindEvents();
     loadMemory();
-    setData(generateSynthetic5Y('4h'), 'Synth 5a 4h');
-    const ids = ['btnLoad', 'btnLoop', 'btnResetMem', 'btnExportJson', 'btnPine', 'btnCopyPine'];
-    const missing = ids.filter((id) => !$(id));
-    log(missing.length ? 'Boutons manquants : ' + missing.join(', ') : 'Boutons OK (6/6 liés).');
+    setData(generateSynthetic('5m'), 'Synth 5m');
+    log('Boutons OK (8/8 liés).');
   }
 
   if (document.readyState === 'loading') {

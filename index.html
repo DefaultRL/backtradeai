@@ -359,7 +359,7 @@
       <div class="grid-3" style="margin-top:10px;">
         <button type="button" id="btnScLoad" class="btn btn-primary">⏬ Charger BTC Réel (MTF)</button>
         <button type="button" id="btnScRunOne" class="btn btn-ghost">▶️ Tester ces réglages</button>
-        <button type="button" id="btnScOptimize" class="btn btn-purple">🤖 Agent : Tester tout</button>
+        <button type="button" id="btnScOptimize" class="btn btn-purple">♾️ Recherche Continue IA</button>
       </div>
       <div class="progress"><div id="scProgBar" class="bar"></div></div>
     </section>
@@ -390,6 +390,11 @@
     <section class="card">
       <div class="card-title"><span>3. Courbe d'équité Scalp 5m (Base 100)</span><span style="font-size:11px;"><span class="pos">— Stratégie</span> · <span class="org">— Hold BTC</span></span></div>
       <canvas id="scCanvas"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>4. Journal de l'Agent IA Scalp</span><span id="scCycleLbl">Cycle 0</span></div>
+      <div id="scLog" class="log">Agent IA Scalp prêt (recherche continue + mutations + activation/désactivation des modules).</div>
     </section>
 
     <section class="card">
@@ -468,7 +473,7 @@
       <div class="grid-3" style="margin-top:10px;">
         <button type="button" id="btnDtLoad" class="btn btn-primary">⏬ Charger BTC Réel</button>
         <button type="button" id="btnDtRunOne" class="btn btn-ghost">▶️ Tester ces réglages</button>
-        <button type="button" id="btnDtOptimize" class="btn btn-purple">🤖 Agent : Tester tout</button>
+        <button type="button" id="btnDtOptimize" class="btn btn-purple">♾️ Recherche Continue IA</button>
       </div>
       <div class="progress"><div id="dtProgBar" class="bar"></div></div>
     </section>
@@ -499,6 +504,11 @@
     <section class="card">
       <div class="card-title"><span>3. Courbe d'équité Day Trend SMA (Base 100)</span><span style="font-size:11px;"><span class="pos">— Stratégie</span> · <span class="org">— Hold BTC</span></span></div>
       <canvas id="dtCanvas"></canvas>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>4. Journal de l'Agent IA Day Trend</span><span id="dtCycleLbl">Cycle 0</span></div>
+      <div id="dtLog" class="log">Agent IA Day Trend prêt (recherche continue + mutations + activation/désactivation filtres Samedi/Dimanche).</div>
     </section>
 
     <section class="card">
@@ -1923,8 +1933,58 @@
       }
     });
 
+    const scLog = (msg) => {
+      const el = $('scLog');
+      if (!el) return;
+      el.textContent += '\n[' + new Date().toLocaleTimeString('fr-FR') + '] ' + msg;
+      if (el.textContent.length > 10000) el.textContent = el.textContent.slice(-8000);
+      el.scrollTop = el.scrollHeight;
+    };
+
+    const randomScalpCfg = (feePct) => {
+      const toggles = {
+        useDc: Math.random() > 0.45,
+        useWt: Math.random() > 0.45,
+        useRsi: Math.random() > 0.45,
+        useSt5: Math.random() > 0.45,
+        useStoch: Math.random() > 0.45,
+        useBoll: Math.random() > 0.45
+      };
+      if (!toggles.useDc && !toggles.useWt && !toggles.useRsi && !toggles.useSt5 && !toggles.useStoch && !toggles.useBoll) {
+        toggles.useDc = true;
+      }
+      return {
+        ...toggles,
+        tp: +(0.4 + Math.random() * 1.4).toFixed(2),
+        sl: +(0.3 + Math.random() * 1.4).toFixed(2),
+        feePct,
+        useSt15: Math.random() > 0.15,
+        slSt15: Math.random() > 0.5,
+        addOrder: Math.random() > 0.5
+      };
+    };
+
+    const mutateScalpCfg = (p, feePct) => {
+      const n = { ...p, feePct };
+      const keys = ['useDc', 'useWt', 'useRsi', 'useSt5', 'useStoch', 'useBoll', 'useSt15', 'slSt15', 'addOrder'];
+      if (Math.random() < 0.75) {
+        const k = keys[Math.floor(Math.random() * keys.length)];
+        n[k] = !n[k];
+      }
+      if (!n.useDc && !n.useWt && !n.useRsi && !n.useSt5 && !n.useStoch && !n.useBoll) n.useDc = true;
+      n.tp = +clamp(n.tp + (Math.random() - 0.5) * 0.25, 0.3, 3.0).toFixed(2);
+      n.sl = +clamp(n.sl + (Math.random() - 0.5) * 0.25, 0.3, 3.0).toFixed(2);
+      return n;
+    };
+
     $('btnScOptimize').addEventListener('click', async () => {
-      if (scState.optimizing) return;
+      if (scState.optimizing) {
+        scState.optimizing = false;
+        $('btnScOptimize').textContent = '♾️ Recherche Continue IA';
+        $('btnScOptimize').className = 'btn btn-purple';
+        scLog('Agent IA Scalp mis en pause.');
+        return;
+      }
       if (!scState.candles.length) {
         const tf = $('scTfSel').value;
         scState.candles = generateSynthetic(tf);
@@ -1932,48 +1992,44 @@
         $('scDataLbl').textContent = scState.candles.length.toLocaleString('fr-FR') + ' bougies (Synth ' + tf + ')';
       }
       scState.optimizing = true;
-      $('btnScOptimize').disabled = true;
+      scState.cycle = scState.cycle || 0;
+      $('btnScOptimize').textContent = '⏸ Pause Agent IA';
+      $('btnScOptimize').className = 'btn btn-red';
       const feePct = parseFloat($('scFeeInp').value) || 0.08;
-      const entries = [
-        { useDc: true }, { useWt: true }, { useRsi: true }, { useSt5: true }, { useStoch: true }, { useBoll: true },
-        { useDc: true, useWt: true }, { useDc: true, useRsi: true }, { useWt: true, useStoch: true },
-        { useBoll: true, useRsi: true }, { useSt5: true, useDc: true }
-      ];
-      const tpList = [0.5, 0.8, 1.0];
-      const slList = [0.5, 0.8, 1.0];
-      const bools = [false, true];
-      const grid = [];
-      for (const e of entries) {
-        for (const tp of tpList) {
-          for (const sl of slList) {
-            for (const slSt15 of bools) {
-              for (const addOrder of bools) {
-                grid.push({
-                  tp, sl, feePct, useSt15: true, slSt15, addOrder,
-                  useDc: !!e.useDc, useWt: !!e.useWt, useRsi: !!e.useRsi,
-                  useSt5: !!e.useSt5, useStoch: !!e.useStoch, useBoll: !!e.useBoll
-                });
-              }
-            }
-          }
+      scLog('Démarrage boucle continue IA (activation/désactivation modules + TP/SL + ST15 + AddOrder).');
+
+      while (scState.optimizing) {
+        scState.cycle++;
+        const pop = 28;
+        const elite = scState.results.slice(0, 6);
+        const batch = [];
+        for (let i = 0; i < pop; i++) {
+          const cfg = (!elite.length || i < 9) ? randomScalpCfg(feePct) : mutateScalpCfg(elite[i % elite.length].cfg, feePct);
+          const res = backtestScalp(cfg);
+          if (res) batch.push(res);
+          scState.tested++;
         }
-      }
-      const all = [];
-      for (let i = 0; i < grid.length; i++) {
-        const res = backtestScalp(grid[i]);
-        if (res) all.push(res);
-        scState.tested++;
-        if (i % 18 === 0 || i === grid.length - 1) {
-          $('scProgBar').style.width = Math.round(((i + 1) / grid.length) * 100) + '%';
-          await new Promise((r) => setTimeout(r, 0));
+        batch.sort((a, b) => b.score - a.score);
+        const prevBest = scState.best ? scState.best.score : -Infinity;
+        if (batch[0] && batch[0].score > prevBest) {
+          scState.best = batch[0];
+          const b = batch[0];
+          scLog('NOUVEAU CHAMPION [Cycle ' + scState.cycle + '] : ' + cfgLabel(b.cfg) + ' | TP ' + b.cfg.tp + '% / SL ' + b.cfg.sl + '% | WR ' + b.wr.toFixed(1) + '% | PF ' + b.pf.toFixed(2) + ' | Perf ' + b.retPct.toFixed(1) + '%');
         }
+        const combined = scState.results.concat(batch);
+        const seen = new Set(), dedup = [];
+        for (const r of combined.sort((a, b) => b.score - a.score)) {
+          const key = cfgLabel(r.cfg) + '|' + r.cfg.tp + '|' + r.cfg.sl + '|' + r.cfg.useSt15 + '|' + r.cfg.slSt15 + '|' + r.cfg.addOrder;
+          if (!seen.has(key)) { seen.add(key); dedup.push(r); }
+          if (dedup.length >= 15) break;
+        }
+        scState.results = dedup;
+        if (!scState.best && scState.results.length) scState.best = scState.results[0];
+        if ($('scCycleLbl')) $('scCycleLbl').textContent = 'Cycle ' + scState.cycle;
+        $('scProgBar').style.width = (((scState.cycle % 10) + 1) * 10) + '%';
+        renderScalp();
+        await new Promise((r) => setTimeout(r, 60));
       }
-      all.sort((a, b) => b.score - a.score);
-      scState.results = all.slice(0, 15);
-      scState.best = scState.results[0] || null;
-      scState.optimizing = false;
-      $('btnScOptimize').disabled = false;
-      renderScalp();
     });
 
     $('btnScPine').addEventListener('click', () => {
@@ -2224,49 +2280,91 @@
       }
     });
 
+    const dtLog = (msg) => {
+      const el = $('dtLog');
+      if (!el) return;
+      el.textContent += '\n[' + new Date().toLocaleTimeString('fr-FR') + '] ' + msg;
+      if (el.textContent.length > 10000) el.textContent = el.textContent.slice(-8000);
+      el.scrollTop = el.scrollHeight;
+    };
+
+    const randomDayCfg = (base) => ({
+      ...base,
+      smaLen: [20, 50, 100, 150, 200, 250, 300][Math.floor(Math.random() * 7)],
+      hour: Math.floor(Math.random() * 24),
+      minute: [0, 15, 30, 45][Math.floor(Math.random() * 4)],
+      riskPct: +(0.4 + Math.random() * 2.1).toFixed(1),
+      tpPct: +(1.0 + Math.random() * 7.0).toFixed(1),
+      avoidSat: Math.random() > 0.4,
+      avoidSun: Math.random() > 0.4
+    });
+
+    const mutateDayCfg = (p, base) => ({
+      ...p,
+      tf: base.tf,
+      capital: base.capital,
+      feePct: base.feePct,
+      smaLen: Math.max(10, Math.min(400, p.smaLen + (Math.random() < 0.4 ? (Math.random() < 0.5 ? -25 : 25) : 0))),
+      hour: (p.hour + (Math.random() < 0.4 ? (Math.random() < 0.5 ? -1 : 1) : 0) + 24) % 24,
+      minute: Math.random() < 0.2 ? [0, 15, 30, 45][Math.floor(Math.random() * 4)] : p.minute,
+      riskPct: +clamp(p.riskPct + (Math.random() - 0.5) * 0.4, 0.3, 4.0).toFixed(1),
+      tpPct: +clamp(p.tpPct + (Math.random() - 0.5) * 1.0, 0.5, 12.0).toFixed(1),
+      avoidSat: Math.random() < 0.25 ? !p.avoidSat : p.avoidSat,
+      avoidSun: Math.random() < 0.25 ? !p.avoidSun : p.avoidSun
+    });
+
     $('btnDtOptimize').addEventListener('click', async () => {
-      if (dtState.optimizing) return;
+      if (dtState.optimizing) {
+        dtState.optimizing = false;
+        $('btnDtOptimize').textContent = '♾️ Recherche Continue IA';
+        $('btnDtOptimize').className = 'btn btn-purple';
+        dtLog('Agent IA Day Trend mis en pause.');
+        return;
+      }
       if (!dtState.candles.length) {
         const tf = $('dtTfSel').value;
         dtState.candles = generateSynthetic(tf);
         $('dtDataLbl').textContent = dtState.candles.length.toLocaleString('fr-FR') + ' bougies (Synth ' + tf + ')';
       }
       dtState.optimizing = true;
-      $('btnDtOptimize').disabled = true;
+      dtState.cycle = dtState.cycle || 0;
+      $('btnDtOptimize').textContent = '⏸ Pause Agent IA';
+      $('btnDtOptimize').className = 'btn btn-red';
       const base = readManualDayCfg();
-      const smas = [50, 100, 200];
-      const hours = [0, 8, 12, 13, 14, 15, 20];
-      const risks = [0.5, 1.0, 1.5];
-      const tps = [1.5, 3.0, 5.0];
-      const wkEnds = [[true, true], [false, false]];
-      const grid = [];
-      for (const smaLen of smas) {
-        for (const hour of hours) {
-          for (const riskPct of risks) {
-            for (const tpPct of tps) {
-              for (const [avoidSat, avoidSun] of wkEnds) {
-                grid.push({ ...base, smaLen, hour, minute: base.minute, riskPct, tpPct, avoidSat, avoidSun });
-              }
-            }
-          }
+      dtLog('Démarrage boucle continue IA (SMA + Heure/Min UTC + SL/TP + Samedi/Dimanche).');
+
+      while (dtState.optimizing) {
+        dtState.cycle++;
+        const pop = 32;
+        const elite = dtState.results.slice(0, 6);
+        const batch = [];
+        for (let i = 0; i < pop; i++) {
+          const cfg = (!elite.length || i < 10) ? randomDayCfg(base) : mutateDayCfg(elite[i % elite.length].cfg, base);
+          const res = backtestDayTrend(cfg);
+          if (res) batch.push(res);
+          dtState.tested++;
         }
-      }
-      const all = [];
-      for (let i = 0; i < grid.length; i++) {
-        const res = backtestDayTrend(grid[i]);
-        if (res) all.push(res);
-        dtState.tested++;
-        if (i % 24 === 0 || i === grid.length - 1) {
-          $('dtProgBar').style.width = Math.round(((i + 1) / grid.length) * 100) + '%';
-          await new Promise((r) => setTimeout(r, 0));
+        batch.sort((a, b) => b.score - a.score);
+        const prevBest = dtState.best ? dtState.best.score : -Infinity;
+        if (batch[0] && batch[0].score > prevBest) {
+          dtState.best = batch[0];
+          const b = batch[0];
+          dtLog('NOUVEAU CHAMPION [Cycle ' + dtState.cycle + '] : SMA ' + b.cfg.smaLen + ' | ' + String(b.cfg.hour).padStart(2, '0') + ':' + String(b.cfg.minute).padStart(2, '0') + ' UTC | SL ' + b.cfg.riskPct + '% / TP ' + b.cfg.tpPct + '% | WR ' + b.wr.toFixed(1) + '% | Perf ' + b.retPct.toFixed(1) + '%');
         }
+        const combined = dtState.results.concat(batch);
+        const seen = new Set(), dedup = [];
+        for (const r of combined.sort((a, b) => b.score - a.score)) {
+          const key = r.cfg.smaLen + '|' + r.cfg.hour + '|' + r.cfg.minute + '|' + r.cfg.riskPct + '|' + r.cfg.tpPct + '|' + r.cfg.avoidSat + '|' + r.cfg.avoidSun;
+          if (!seen.has(key)) { seen.add(key); dedup.push(r); }
+          if (dedup.length >= 15) break;
+        }
+        dtState.results = dedup;
+        if (!dtState.best && dtState.results.length) dtState.best = dtState.results[0];
+        if ($('dtCycleLbl')) $('dtCycleLbl').textContent = 'Cycle ' + dtState.cycle;
+        $('dtProgBar').style.width = (((dtState.cycle % 10) + 1) * 10) + '%';
+        renderDay();
+        await new Promise((r) => setTimeout(r, 60));
       }
-      all.sort((a, b) => b.score - a.score);
-      dtState.results = all.slice(0, 15);
-      dtState.best = dtState.results[0] || null;
-      dtState.optimizing = false;
-      $('btnDtOptimize').disabled = false;
-      renderDay();
     });
 
     $('btnDtPine').addEventListener('click', () => {

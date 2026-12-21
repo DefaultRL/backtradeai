@@ -1,4 +1,4 @@
-# tradebackAI (v7.1)
+# tradebackAI (v.10)
 
 Application web autonome (single-file HTML) dédiée au backtesting systématique, à l'optimisation génétique continue et à l'export **Pine Script v6 (`strategy()`)** pour TradingView, conçue pour une utilisation fluide sur mobile et desktop.
 
